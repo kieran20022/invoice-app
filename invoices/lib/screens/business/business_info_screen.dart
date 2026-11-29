@@ -234,7 +234,10 @@ class _BusinessInfoScreenState extends State<BusinessInfoScreen> {
                   decoration: BoxDecoration(
                     color: AppTheme.bg(context),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.borderOf(context), width: 2),
+                    border: Border.all(
+                      color: AppTheme.borderOf(context),
+                      width: 2,
+                    ),
                   ),
                   child: business.isSaving
                       ? const Center(child: CircularProgressIndicator())
@@ -315,7 +318,9 @@ class _BusinessInfoScreenState extends State<BusinessInfoScreen> {
                   child: _field(
                     _taxRate,
                     'Standaard BTW (%)',
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                   ),
                 ),
               ],
@@ -361,7 +366,10 @@ class _BusinessInfoScreenState extends State<BusinessInfoScreen> {
                 'Beschikbare variabelen:\n'
                 '{naam} · {voertuig_info} · {kenteken} · {producttype} · {kmstand} · {factuur_nummer} · {bedrijfsnaam} · {datum} · {totaal}\n\n'
                 '{voertuig_info} = "voor het voertuig met kenteken X (Km-stand: Y)" of "voor uw {producttype}"',
-                style: TextStyle(color: AppTheme.onSurfaceVariant(context), fontSize: 11),
+                style: TextStyle(
+                  color: AppTheme.onSurfaceVariant(context),
+                  fontSize: 11,
+                ),
               ),
             ),
             const SizedBox(height: 8),

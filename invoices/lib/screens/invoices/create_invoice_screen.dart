@@ -297,10 +297,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
               ? '$_documentLabel bewerken'
               : 'Nieuwe ${_documentLabel.toLowerCase()}',
         ),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: _close,
-        ),
+        leading: IconButton(icon: const Icon(Icons.close), onPressed: _close),
       ),
       body: Column(
         children: [
@@ -522,7 +519,9 @@ class _StepHeader extends StatelessWidget {
               child: Container(
                 height: 1.5,
                 margin: const EdgeInsets.symmetric(horizontal: 6),
-                color: i < current ? AppTheme.primary : AppTheme.borderOf(context),
+                color: i < current
+                    ? AppTheme.primary
+                    : AppTheme.borderOf(context),
               ),
             );
           }
@@ -821,11 +820,11 @@ class _ItemsStep extends StatelessWidget {
               description: _descriptionFor(item, products),
               onToggleDescription: (show) =>
                   context.read<InvoiceProvider>().updateDraftItem(
-                        item.copyWith(
-                          toonBeschrijving: show,
-                          beschrijving: _descriptionFor(item, products),
-                        ),
-                      ),
+                    item.copyWith(
+                      toonBeschrijving: show,
+                      beschrijving: _descriptionFor(item, products),
+                    ),
+                  ),
               onEditDescription: () =>
                   _editDescription(context, item, products),
               onEdit: () => onEditItem(item),
@@ -843,7 +842,9 @@ class _ItemsStep extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: AppTheme.primary.withAlpha(AppTheme.isDark(context) ? 38 : 13),
+              color: AppTheme.primary.withAlpha(
+                AppTheme.isDark(context) ? 38 : 13,
+              ),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -927,8 +928,9 @@ class _DescriptionDialog extends StatefulWidget {
 }
 
 class _DescriptionDialogState extends State<_DescriptionDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
 
   @override
   void dispose() {
@@ -946,10 +948,7 @@ class _DescriptionDialogState extends State<_DescriptionDialog> {
         children: [
           Text(
             widget.title,
-            style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 4),
           const Text(
@@ -1135,10 +1134,11 @@ class _ItemRow extends StatelessWidget {
                       leading: Checkbox(
                         value: item.toonBeschrijving,
                         onChanged: (v) => onToggleDescription(v ?? false),
-                        visualDensity:
-                            const VisualDensity(horizontal: -4, vertical: -4),
-                        materialTapTargetSize:
-                            MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: const VisualDensity(
+                          horizontal: -4,
+                          vertical: -4,
+                        ),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       label: 'Omschrijving op factuur',
                       labelColor: AppTheme.onSurface(context),
@@ -1263,10 +1263,7 @@ class _CardOption extends StatelessWidget {
                 style: const TextStyle(fontSize: 12),
               ),
             ),
-            if (trailing != null) ...[
-              const SizedBox(width: 6),
-              trailing!,
-            ],
+            if (trailing != null) ...[const SizedBox(width: 6), trailing!],
           ],
         ),
       ),
@@ -1352,8 +1349,8 @@ class _QtyBtn extends StatelessWidget {
           color: !enabled
               ? AppTheme.textSecondary.withAlpha(110)
               : filled
-                  ? AppTheme.primary
-                  : AppTheme.onSurfaceVariant(context),
+              ? AppTheme.primary
+              : AppTheme.onSurfaceVariant(context),
         ),
       ),
     );
@@ -1474,8 +1471,9 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
         ));
       }
     }
-    final matchedUncat =
-        _uncategorized.where((p) => _matchesText(p, q)).toList();
+    final matchedUncat = _uncategorized
+        .where((p) => _matchesText(p, q))
+        .toList();
     if (matchedUncat.isNotEmpty) {
       results.add((label: 'Overig', products: matchedUncat));
     }
@@ -1517,18 +1515,15 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
     double taxRate,
   ) {
     return SliverList(
-      delegate: SliverChildBuilderDelegate(
-        (ctx, i) {
-          final p = products[i];
-          return _ProductTile(
-            product: p,
-            currency: currency,
-            taxRate: taxRate,
-            onTap: () => _addToInvoice(ctx, p),
-          );
-        },
-        childCount: products.length,
-      ),
+      delegate: SliverChildBuilderDelegate((ctx, i) {
+        final p = products[i];
+        return _ProductTile(
+          product: p,
+          currency: currency,
+          taxRate: taxRate,
+          onTap: () => _addToInvoice(ctx, p),
+        );
+      }, childCount: products.length),
     );
   }
 
@@ -1551,9 +1546,8 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
             label: sub.isEmpty ? 'Overig' : _toTitleCase(sub),
             count: products.length,
             isExpanded: _expandedSub == key,
-            onTap: () => setState(
-              () => _expandedSub = _expandedSub == key ? null : key,
-            ),
+            onTap: () =>
+                setState(() => _expandedSub = _expandedSub == key ? null : key),
           ),
         ),
       );
@@ -1625,7 +1619,10 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
                       ),
                     )
                   : ListView.builder(
-                      itemCount: groups.fold<int>(0, (n, g) => n + 1 + g.products.length),
+                      itemCount: groups.fold<int>(
+                        0,
+                        (n, g) => n + 1 + g.products.length,
+                      ),
                       itemBuilder: (ctx, index) {
                         int cursor = 0;
                         for (final group in groups) {
@@ -1706,39 +1703,41 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
         children: [
           Expanded(
             child: CustomScrollView(
-        slivers: [
-          for (final cat in _orderedCategories) ...[
-            SliverToBoxAdapter(
-              child: CategoryHeader(
-                label: _toTitleCase(cat),
-                count: _productsFor(cat).length,
-                isExpanded: _expandedCategory == cat,
-                onTap: () => setState(() {
-                  _expandedCategory = _expandedCategory == cat ? null : cat;
-                  _expandedSub = null;
-                }),
-              ),
-            ),
-            if (_expandedCategory == cat)
-              ..._categoryBody(cat, currency, taxRate),
-          ],
-          if (uncategorized.isNotEmpty) ...[
-            SliverToBoxAdapter(
-              child: CategoryHeader(
-                label: 'Overig',
-                count: uncategorized.length,
-                isExpanded: _expandedCategory == '',
-                onTap: () => setState(() {
-                  _expandedCategory = _expandedCategory == '' ? null : '';
-                  _expandedSub = null;
-                }),
-              ),
-            ),
-            if (_expandedCategory == '')
-              _productSliver(uncategorized, currency, taxRate),
-          ],
-          const SliverToBoxAdapter(child: SizedBox(height: 32)),
-        ],
+              slivers: [
+                for (final cat in _orderedCategories) ...[
+                  SliverToBoxAdapter(
+                    child: CategoryHeader(
+                      label: _toTitleCase(cat),
+                      count: _productsFor(cat).length,
+                      isExpanded: _expandedCategory == cat,
+                      onTap: () => setState(() {
+                        _expandedCategory = _expandedCategory == cat
+                            ? null
+                            : cat;
+                        _expandedSub = null;
+                      }),
+                    ),
+                  ),
+                  if (_expandedCategory == cat)
+                    ..._categoryBody(cat, currency, taxRate),
+                ],
+                if (uncategorized.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: CategoryHeader(
+                      label: 'Overig',
+                      count: uncategorized.length,
+                      isExpanded: _expandedCategory == '',
+                      onTap: () => setState(() {
+                        _expandedCategory = _expandedCategory == '' ? null : '';
+                        _expandedSub = null;
+                      }),
+                    ),
+                  ),
+                  if (_expandedCategory == '')
+                    _productSliver(uncategorized, currency, taxRate),
+                ],
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              ],
             ),
           ),
           _searchBar(context),
@@ -1942,17 +1941,18 @@ class _ItemFormSheetState extends State<_ItemFormSheet> {
 
   /// The range as it will read on the document, e.g. `1-4`.
   String get _rangeHint => InvoiceItem(
-        id: '',
-        omschrijving: '',
-        aantal: parseDecimalInput(_aantal.text) ?? 1,
-        aantalTot: _aantalTotValue,
-        prijsExBtw: 0,
-      ).aantalLabel;
+    id: '',
+    omschrijving: '',
+    aantal: parseDecimalInput(_aantal.text) ?? 1,
+    aantalTot: _aantalTotValue,
+    prijsExBtw: 0,
+  ).aantalLabel;
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final provider = context.read<InvoiceProvider>();
-    final prijsExBtw = _preciseExclFromIncl ??
+    final prijsExBtw =
+        _preciseExclFromIncl ??
         roundPrice(parseDecimalInput(_prijsExcl.text) ?? 0);
     final aantalTot = _aantalTotValue;
     if (widget.item != null) {
@@ -1981,8 +1981,9 @@ class _ItemFormSheetState extends State<_ItemFormSheet> {
             name: _omschrijving.text.trim(),
             price: prijsExBtw,
             category: _selectedCategory ?? '',
-            subCategory:
-                _selectedCategory == null ? '' : (_selectedSubCategory ?? ''),
+            subCategory: _selectedCategory == null
+                ? ''
+                : (_selectedSubCategory ?? ''),
           ),
         );
       }
@@ -2042,13 +2043,18 @@ class _ItemFormSheetState extends State<_ItemFormSheet> {
                     controller: _aantal,
                     focusNode: _aantalFocus,
                     textInputAction: TextInputAction.next,
-                    onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(
-                      widget.allowRange ? _aantalTotFocus : _prijsExclFocus,
-                    ),
+                    onFieldSubmitted: (_) =>
+                        FocusScope.of(context).requestFocus(
+                          widget.allowRange ? _aantalTotFocus : _prijsExclFocus,
+                        ),
                     decoration: InputDecoration(
-                      labelText: widget.allowRange ? 'Aantal van *' : 'Aantal *',
+                      labelText: widget.allowRange
+                          ? 'Aantal van *'
+                          : 'Aantal *',
                     ),
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     onChanged: (_) => setState(() {}),
                     validator: (v) {
                       if (v == null || v.isEmpty) return 'Verplicht';
@@ -2070,7 +2076,9 @@ class _ItemFormSheetState extends State<_ItemFormSheet> {
                         labelText: 'Aantal tot',
                         hintText: 'Optioneel',
                       ),
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       onChanged: (_) => setState(() {}),
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) return null;
@@ -2255,7 +2263,9 @@ class _DetailsStep extends StatelessWidget {
               child: TextField(
                 controller: taxRate,
                 decoration: const InputDecoration(labelText: 'BTW (%)'),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
               ),
             ),
           ],

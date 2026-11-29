@@ -42,10 +42,7 @@ class PdfService {
     // thumbnailer does not read those — it falls back to showing the bare
     // filename instead of a page preview. A classic xref table is what
     // ordinary PDFs carry, and nothing here needs 1.5.
-    final doc = pw.Document(
-      theme: await _theme(),
-      version: PdfVersion.pdf_1_4,
-    );
+    final doc = pw.Document(theme: await _theme(), version: PdfVersion.pdf_1_4);
 
     doc.addPage(
       pw.MultiPage(
@@ -409,8 +406,8 @@ class PdfService {
     final color = invoice.isQuote
         ? _kQuote
         : isPaid
-            ? _kPaid
-            : _kUnpaid;
+        ? _kPaid
+        : _kUnpaid;
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: pw.BoxDecoration(border: pw.Border.all(color: color)),
@@ -418,8 +415,8 @@ class PdfService {
         invoice.isQuote
             ? invoice.documentLabel.toUpperCase()
             : isPaid
-                ? 'BETAALD'
-                : 'TE BETALEN',
+            ? 'BETAALD'
+            : 'TE BETALEN',
         textAlign: pw.TextAlign.center,
         style: pw.TextStyle(
           color: color,
@@ -494,7 +491,6 @@ class PdfService {
       ],
     ),
   );
-
 }
 
 extension _InvoiceAddr on Invoice {

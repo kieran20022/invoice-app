@@ -19,7 +19,10 @@ class FirestoreService {
         .collection('settings')
         .doc('business')
         .snapshots()
-        .map((snap) => snap.exists ? BusinessInfo.fromMap(snap.id, snap.data()!) : null);
+        .map(
+          (snap) =>
+              snap.exists ? BusinessInfo.fromMap(snap.id, snap.data()!) : null,
+        );
   }
 
   Future<void> saveBusinessInfo(String userId, BusinessInfo info) async {
@@ -32,7 +35,9 @@ class FirestoreService {
   }
 
   Future<void> saveFavoriteCategories(
-      String userId, List<String> categories) async {
+    String userId,
+    List<String> categories,
+  ) async {
     await _db
         .collection('users')
         .doc(userId)
@@ -78,7 +83,11 @@ class FirestoreService {
       _incrementCounter(userId, 'nextQuoteNumber');
 
   Future<int> _incrementCounter(String userId, String field) async {
-    final ref = _db.collection('users').doc(userId).collection('settings').doc('business');
+    final ref = _db
+        .collection('users')
+        .doc(userId)
+        .collection('settings')
+        .doc('business');
     int nextNumber = 1;
     await _db.runTransaction((tx) async {
       final doc = await tx.get(ref);
@@ -101,7 +110,11 @@ class FirestoreService {
     required List<int> deleted,
   }) async {
     final field = quote ? 'nextQuoteNumber' : 'nextInvoiceNumber';
-    final ref = _db.collection('users').doc(userId).collection('settings').doc('business');
+    final ref = _db
+        .collection('users')
+        .doc(userId)
+        .collection('settings')
+        .doc('business');
     await _db.runTransaction((tx) async {
       final doc = await tx.get(ref);
       if (!doc.exists) return;
@@ -124,7 +137,10 @@ class FirestoreService {
         .collection('clients')
         .orderBy('name')
         .snapshots()
-        .map((snap) => snap.docs.map((d) => Client.fromMap(d.id, d.data())).toList());
+        .map(
+          (snap) =>
+              snap.docs.map((d) => Client.fromMap(d.id, d.data())).toList(),
+        );
   }
 
   Future<String> saveClient(String userId, Client client) async {
@@ -147,7 +163,12 @@ class FirestoreService {
   }
 
   Future<void> deleteClient(String userId, String clientId) async {
-    await _db.collection('users').doc(userId).collection('clients').doc(clientId).delete();
+    await _db
+        .collection('users')
+        .doc(userId)
+        .collection('clients')
+        .doc(clientId)
+        .delete();
   }
 
   // ── Products ───────────────────────────────────────────────────────────────
@@ -159,7 +180,10 @@ class FirestoreService {
         .collection('products')
         .orderBy('name')
         .snapshots()
-        .map((snap) => snap.docs.map((d) => Product.fromMap(d.id, d.data())).toList());
+        .map(
+          (snap) =>
+              snap.docs.map((d) => Product.fromMap(d.id, d.data())).toList(),
+        );
   }
 
   Future<String> saveProduct(String userId, Product product) async {
@@ -188,7 +212,9 @@ class FirestoreService {
     final col = _db.collection('users').doc(userId).collection('products');
     final batch = _db.batch();
     for (var i = 0; i < orderedIds.length; i++) {
-      batch.set(col.doc(orderedIds[i]), {'sortOrder': i}, SetOptions(merge: true));
+      batch.set(col.doc(orderedIds[i]), {
+        'sortOrder': i,
+      }, SetOptions(merge: true));
     }
     await batch.commit();
   }
@@ -217,13 +243,20 @@ class FirestoreService {
     final col = _db.collection('users').doc(userId).collection('products');
     final batch = _db.batch();
     for (final id in productIds) {
-      batch.set(col.doc(id), {'subCategory': subCategory}, SetOptions(merge: true));
+      batch.set(col.doc(id), {
+        'subCategory': subCategory,
+      }, SetOptions(merge: true));
     }
     await batch.commit();
   }
 
   Future<void> deleteProduct(String userId, String productId) async {
-    await _db.collection('users').doc(userId).collection('products').doc(productId).delete();
+    await _db
+        .collection('users')
+        .doc(userId)
+        .collection('products')
+        .doc(productId)
+        .delete();
   }
 
   /// Marks [productIds] as kept in the inventory, or takes them out of it.
@@ -236,7 +269,9 @@ class FirestoreService {
     final col = _db.collection('users').doc(userId).collection('products');
     final batch = _db.batch();
     for (final id in productIds) {
-      batch.set(col.doc(id), {'trackStock': trackStock}, SetOptions(merge: true));
+      batch.set(col.doc(id), {
+        'trackStock': trackStock,
+      }, SetOptions(merge: true));
     }
     await batch.commit();
   }
@@ -301,8 +336,10 @@ class FirestoreService {
         .collection('stockHolds')
         .where('settled', isEqualTo: false)
         .snapshots()
-        .map((snap) =>
-            snap.docs.map((d) => StockHold.fromMap(d.id, d.data())).toList());
+        .map(
+          (snap) =>
+              snap.docs.map((d) => StockHold.fromMap(d.id, d.data())).toList(),
+        );
   }
 
   /// Brings the stock in line with what invoice [invoiceId] holds now, as
@@ -357,10 +394,7 @@ class FirestoreService {
       // to it now must not take them a second time.
       if (hold == null && invoice.isPaid) return const {};
 
-      final ids = {
-        ...invoiceProductIds(invoice),
-        ...?hold?.quantities.keys,
-      };
+      final ids = {...invoiceProductIds(invoice), ...?hold?.quantities.keys};
       final products = <String, DocumentSnapshot<Map<String, dynamic>>>{};
       for (final id in ids) {
         products[id] = await tx.get(user.collection('products').doc(id));
@@ -416,7 +450,9 @@ class FirestoreService {
     final holdRef = user.collection('stockHolds').doc(invoiceId);
 
     await _db.runTransaction((tx) async {
-      final invoiceSnap = await tx.get(user.collection('invoices').doc(invoiceId));
+      final invoiceSnap = await tx.get(
+        user.collection('invoices').doc(invoiceId),
+      );
       if (invoiceSnap.exists) {
         throw StateError('De factuur bestaat nog — pas hem daar aan.');
       }
@@ -460,7 +496,10 @@ class FirestoreService {
         .collection('invoices')
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map((d) => Invoice.fromMap(d.id, d.data())).toList());
+        .map(
+          (snap) =>
+              snap.docs.map((d) => Invoice.fromMap(d.id, d.data())).toList(),
+        );
   }
 
   Future<String> saveInvoice(String userId, Invoice invoice) async {
@@ -486,20 +525,29 @@ class FirestoreService {
   /// what the income overview dates and orders by, so it is written with the
   /// status rather than left to be inferred later; moving back out of a paid
   /// state clears it.
-  Future<void> updateInvoiceStatus(String userId, String invoiceId, String status) async {
+  Future<void> updateInvoiceStatus(
+    String userId,
+    String invoiceId,
+    String status,
+  ) async {
     await _db
         .collection('users')
         .doc(userId)
         .collection('invoices')
         .doc(invoiceId)
         .update({
-      'status': status,
-      'paidAt': Invoice.paidAtFor(status)?.toIso8601String(),
-    });
+          'status': status,
+          'paidAt': Invoice.paidAtFor(status)?.toIso8601String(),
+        });
   }
 
   Future<void> deleteInvoice(String userId, String invoiceId) async {
-    await _db.collection('users').doc(userId).collection('invoices').doc(invoiceId).delete();
+    await _db
+        .collection('users')
+        .doc(userId)
+        .collection('invoices')
+        .doc(invoiceId)
+        .delete();
   }
 
   // ── Vehicles ───────────────────────────────────────────────────────
@@ -512,7 +560,10 @@ class FirestoreService {
         .collection('vehicles')
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map((d) => Vehicle.fromMap(d.id, d.data())).toList());
+        .map(
+          (snap) =>
+              snap.docs.map((d) => Vehicle.fromMap(d.id, d.data())).toList(),
+        );
   }
 
   Future<String> saveVehicle(String userId, Vehicle vehicle) async {
@@ -535,6 +586,11 @@ class FirestoreService {
   }
 
   Future<void> deleteVehicle(String userId, String vehicleId) async {
-    await _db.collection('users').doc(userId).collection('vehicles').doc(vehicleId).delete();
+    await _db
+        .collection('users')
+        .doc(userId)
+        .collection('vehicles')
+        .doc(vehicleId)
+        .delete();
   }
 }

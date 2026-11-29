@@ -38,23 +38,23 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
       body: !vehicles.isLoaded
           ? const Center(child: CircularProgressIndicator())
           : vehicles.vehicles.isEmpty
-              ? const _EmptyState()
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                  itemCount: vehicles.vehicles.length,
-                  itemBuilder: (_, i) {
-                    final vehicle = vehicles.vehicles[i];
-                    return _VehicleCard(
-                      vehicle: vehicle,
-                      invoice: _invoiceFor(invoices.allInvoices, vehicle),
-                      onTap: () => _openInvoice(vehicle),
-                      onShare: () => _shareInvoice(vehicle),
-                      onFinish: () => _confirmFinish(vehicle),
-                      onFinishAndShare: () => _finishAndShare(vehicle),
-                      onDelete: () => _confirmDelete(vehicle),
-                    );
-                  },
-                ),
+          ? const _EmptyState()
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              itemCount: vehicles.vehicles.length,
+              itemBuilder: (_, i) {
+                final vehicle = vehicles.vehicles[i];
+                return _VehicleCard(
+                  vehicle: vehicle,
+                  invoice: _invoiceFor(invoices.allInvoices, vehicle),
+                  onTap: () => _openInvoice(vehicle),
+                  onShare: () => _shareInvoice(vehicle),
+                  onFinish: () => _confirmFinish(vehicle),
+                  onFinishAndShare: () => _finishAndShare(vehicle),
+                  onDelete: () => _confirmDelete(vehicle),
+                );
+              },
+            ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'vehicles_add',
         onPressed: _busy ? null : () => _showVehicleForm(),
@@ -90,8 +90,10 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   /// (deleted from the Facturen tab), a fresh one is started for the vehicle.
   Future<void> _openInvoice(Vehicle vehicle) async {
     final vehicleProvider = context.read<VehicleProvider>();
-    var invoice =
-        _invoiceFor(context.read<InvoiceProvider>().allInvoices, vehicle);
+    var invoice = _invoiceFor(
+      context.read<InvoiceProvider>().allInvoices,
+      vehicle,
+    );
 
     if (invoice == null) {
       final created = await _createInvoiceFor(
@@ -101,7 +103,9 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
         vehicle.kmstand,
       );
       if (created == null || !mounted) return;
-      await vehicleProvider.saveVehicle(vehicle.copyWith(invoiceId: created.id));
+      await vehicleProvider.saveVehicle(
+        vehicle.copyWith(invoiceId: created.id),
+      );
       invoice = created;
     }
 
@@ -204,8 +208,10 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
 
   /// Shares the vehicle's invoice PDF through the native share sheet.
   Future<void> _shareInvoice(Vehicle vehicle) async {
-    final invoice =
-        _invoiceFor(context.read<InvoiceProvider>().allInvoices, vehicle);
+    final invoice = _invoiceFor(
+      context.read<InvoiceProvider>().allInvoices,
+      vehicle,
+    );
     if (invoice == null) {
       _snack('Deze factuur bestaat niet meer');
       return;
@@ -452,8 +458,8 @@ class _VehicleCard extends StatelessWidget {
                       inv == null
                           ? 'Factuur verwijderd — tik om opnieuw te beginnen'
                           : '${inv.numberLabel} · $itemCount '
-                              '${itemCount == 1 ? 'product' : 'producten'} · '
-                              '${formatMoney(inv.totaalInclBtw, currency: inv.currency)}',
+                                '${itemCount == 1 ? 'product' : 'producten'} · '
+                                '${formatMoney(inv.totaalInclBtw, currency: inv.currency)}',
                       style: const TextStyle(
                         color: AppTheme.textSecondary,
                         fontSize: 13,
@@ -766,9 +772,7 @@ class _PlateColorPicker extends StatelessWidget {
             color: isBlue ? const Color(0xFF1D4FD8) : const Color(0xFFFFD700),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: isSelected
-                  ? AppTheme.primary
-                  : AppTheme.borderOf(context),
+              color: isSelected ? AppTheme.primary : AppTheme.borderOf(context),
               width: isSelected ? 2.5 : 1,
             ),
           ),

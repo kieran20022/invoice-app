@@ -24,7 +24,11 @@ class LoginScreen extends StatelessWidget {
                   color: AppTheme.primary,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(Icons.receipt_long, color: Colors.white, size: 44),
+                child: const Icon(
+                  Icons.receipt_long,
+                  color: Colors.white,
+                  size: 44,
+                ),
               ),
               const SizedBox(height: 24),
               Text(
@@ -40,7 +44,10 @@ class LoginScreen extends StatelessWidget {
               Text(
                 'Maak professionele facturen in enkele minuten',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, color: AppTheme.onSurfaceVariant(context)),
+                style: TextStyle(
+                  fontSize: 16,
+                  color: AppTheme.onSurfaceVariant(context),
+                ),
               ),
               const Spacer(flex: 2),
               ...[
@@ -64,7 +71,10 @@ class LoginScreen extends StatelessWidget {
                       const SizedBox(width: 12),
                       Text(
                         f.$2,
-                        style: TextStyle(fontSize: 15, color: AppTheme.onSurface(context)),
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: AppTheme.onSurface(context),
+                        ),
                       ),
                     ],
                   ),
@@ -85,9 +95,13 @@ class LoginScreen extends StatelessWidget {
                 height: 52,
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: AppTheme.borderOf(context), width: 1.5),
+                    side: BorderSide(
+                      color: AppTheme.borderOf(context),
+                      width: 1.5,
+                    ),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     backgroundColor: AppTheme.surf(context),
                     foregroundColor: AppTheme.onSurface(context),
                   ),
@@ -114,7 +128,9 @@ class LoginScreen extends StatelessWidget {
                             const Text(
                               'Inloggen met Google',
                               style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w600),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                         ),
@@ -124,7 +140,10 @@ class LoginScreen extends StatelessWidget {
               Text(
                 'Door verder te gaan ga je akkoord met onze\nServicevoorwaarden en Privacybeleid',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: AppTheme.onSurfaceVariant(context)),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.onSurfaceVariant(context),
+                ),
               ),
               const SizedBox(height: 32),
             ],

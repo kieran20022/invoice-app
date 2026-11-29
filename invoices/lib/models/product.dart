@@ -51,34 +51,35 @@ class Product {
   });
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'description': description,
-        'price': price,
-        'unit': unit,
-        'category': category,
-        'subCategory': subCategory,
-        'sortOrder': sortOrder,
-        'trackStock': trackStock,
-        'stock': stock,
-        'components': components,
-      };
+    'name': name,
+    'description': description,
+    'price': price,
+    'unit': unit,
+    'category': category,
+    'subCategory': subCategory,
+    'sortOrder': sortOrder,
+    'trackStock': trackStock,
+    'stock': stock,
+    'components': components,
+  };
 
   factory Product.fromMap(String id, Map<String, dynamic> map) => Product(
-        id: id,
-        name: map['name'] ?? '',
-        description: map['description'] ?? '',
-        price: (map['price'] ?? 0.0).toDouble(),
-        unit: map['unit'] ?? 'item',
-        category: map['category'] ?? '',
-        // A sub-category without a category would be unreachable in the UI.
-        subCategory:
-            (map['category'] ?? '').isEmpty ? '' : (map['subCategory'] ?? ''),
-        sortOrder: (map['sortOrder'] as num?)?.toInt() ?? unordered,
-        trackStock: map['trackStock'] == true,
-        stock: (map['stock'] as num?)?.toDouble() ?? 0,
-        supplierNames: List<String>.from(map['supplierNames'] ?? const []),
-        components: List<String>.from(map['components'] ?? const []),
-      );
+    id: id,
+    name: map['name'] ?? '',
+    description: map['description'] ?? '',
+    price: (map['price'] ?? 0.0).toDouble(),
+    unit: map['unit'] ?? 'item',
+    category: map['category'] ?? '',
+    // A sub-category without a category would be unreachable in the UI.
+    subCategory: (map['category'] ?? '').isEmpty
+        ? ''
+        : (map['subCategory'] ?? ''),
+    sortOrder: (map['sortOrder'] as num?)?.toInt() ?? unordered,
+    trackStock: map['trackStock'] == true,
+    stock: (map['stock'] as num?)?.toDouble() ?? 0,
+    supplierNames: List<String>.from(map['supplierNames'] ?? const []),
+    components: List<String>.from(map['components'] ?? const []),
+  );
 
   Product copyWith({
     String? name,
@@ -91,21 +92,20 @@ class Product {
     bool? trackStock,
     double? stock,
     List<String>? components,
-  }) =>
-      Product(
-        id: id,
-        name: name ?? this.name,
-        description: description ?? this.description,
-        price: price ?? this.price,
-        unit: unit ?? this.unit,
-        category: category ?? this.category,
-        subCategory: subCategory ?? this.subCategory,
-        sortOrder: sortOrder ?? this.sortOrder,
-        trackStock: trackStock ?? this.trackStock,
-        stock: stock ?? this.stock,
-        supplierNames: supplierNames,
-        components: components ?? this.components,
-      );
+  }) => Product(
+    id: id,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    price: price ?? this.price,
+    unit: unit ?? this.unit,
+    category: category ?? this.category,
+    subCategory: subCategory ?? this.subCategory,
+    sortOrder: sortOrder ?? this.sortOrder,
+    trackStock: trackStock ?? this.trackStock,
+    stock: stock ?? this.stock,
+    supplierNames: supplierNames,
+    components: components ?? this.components,
+  );
 }
 
 /// Sub-categories used by the products of [category], alphabetically.
@@ -149,10 +149,13 @@ List<String> orderedSubCategoriesIn(
 
 /// Products of [category] filed under [subCategory] ('' = directly under the
 /// category), in display order.
-List<Product> productsIn(List<Product> all, String category, String subCategory) =>
-    all
-        .where((p) => p.category == category && p.subCategory == subCategory)
-        .toList();
+List<Product> productsIn(
+  List<Product> all,
+  String category,
+  String subCategory,
+) => all
+    .where((p) => p.category == category && p.subCategory == subCategory)
+    .toList();
 
 /// Sorts by explicit position first, name second. Used everywhere products are
 /// listed so the manual order set in the reorder screens is respected app-wide.

@@ -88,9 +88,7 @@ class _AuthWrapper extends StatelessWidget {
     final business = context.watch<BusinessProvider>();
 
     if (auth.isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     if (!auth.isLoggedIn) {
@@ -98,13 +96,12 @@ class _AuthWrapper extends StatelessWidget {
     }
 
     if (!business.isLoaded) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     // businessInfo is null OR name is empty (partial doc written by logo-only upload)
-    if (business.businessInfo == null || business.businessInfo!.name.trim().isEmpty) {
+    if (business.businessInfo == null ||
+        business.businessInfo!.name.trim().isEmpty) {
       return const BusinessInfoScreen(isFirstTime: true);
     }
 

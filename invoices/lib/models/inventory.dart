@@ -39,14 +39,14 @@ class StockHold {
   });
 
   Map<String, dynamic> toMap() => {
-        'quantities': quantities,
-        'names': names,
-        'invoiceLabel': invoiceLabel,
-        'clientNaam': clientNaam,
-        'clientKenteken': clientKenteken,
-        'settled': settled,
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'quantities': quantities,
+    'names': names,
+    'invoiceLabel': invoiceLabel,
+    'clientNaam': clientNaam,
+    'clientKenteken': clientKenteken,
+    'settled': settled,
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory StockHold.fromMap(String invoiceId, Map<String, dynamic> map) =>
       StockHold(
@@ -71,25 +71,23 @@ class StockHold {
     Invoice invoice,
     Map<String, double> quantities, {
     DateTime? now,
-  }) =>
-      StockHold(
-        invoiceId: invoice.id,
-        quantities: quantities,
-        names: {
-          for (final item in invoice.items) ...{
-            if (item.productId != null && quantities.containsKey(item.productId))
-              item.productId!: item.omschrijving,
-            for (final part in item.parts)
-              if (quantities.containsKey(part.productId))
-                part.productId: part.naam,
-          },
-        },
-        invoiceLabel: '${invoice.documentLabel} ${invoice.numberLabel}',
-        clientNaam: invoice.clientNaam,
-        clientKenteken: invoice.clientKenteken,
-        settled: invoice.isPaid,
-        updatedAt: now ?? DateTime.now(),
-      );
+  }) => StockHold(
+    invoiceId: invoice.id,
+    quantities: quantities,
+    names: {
+      for (final item in invoice.items) ...{
+        if (item.productId != null && quantities.containsKey(item.productId))
+          item.productId!: item.omschrijving,
+        for (final part in item.parts)
+          if (quantities.containsKey(part.productId)) part.productId: part.naam,
+      },
+    },
+    invoiceLabel: '${invoice.documentLabel} ${invoice.numberLabel}',
+    clientNaam: invoice.clientNaam,
+    clientKenteken: invoice.clientKenteken,
+    settled: invoice.isPaid,
+    updatedAt: now ?? DateTime.now(),
+  );
 }
 
 /// How much of each tracked product [invoice] takes from the inventory.
@@ -119,13 +117,12 @@ Map<String, double> stockClaims(
 
 /// Every product id [invoice] refers to, its lines' parts included.
 Set<String> invoiceProductIds(Invoice invoice) => {
-      for (final item in invoice.items) ...{
-        if (item.productId != null && item.productId!.isNotEmpty)
-          item.productId!,
-        for (final part in item.parts)
-          if (part.productId.isNotEmpty) part.productId,
-      },
-    };
+  for (final item in invoice.items) ...{
+    if (item.productId != null && item.productId!.isNotEmpty) item.productId!,
+    for (final part in item.parts)
+      if (part.productId.isNotEmpty) part.productId,
+  },
+};
 
 /// Per product, how much more [desired] takes than [held] did — what has to
 /// come off the shelf. Negative is stock going back; unchanged lines are left

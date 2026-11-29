@@ -106,16 +106,11 @@ class ExcelService {
     required List<Invoice> invoices,
     required int year,
     String businessName = '',
-  }) =>
-      DownloadService.save(
-        bytes: build(
-          invoices: invoices,
-          year: year,
-          businessName: businessName,
-        ),
-        filename: filename(year, businessName),
-        mimeType: mimeType,
-      );
+  }) => DownloadService.save(
+    bytes: build(invoices: invoices, year: year, businessName: businessName),
+    filename: filename(year, businessName),
+    mimeType: mimeType,
+  );
 
   // ── Sheet ───────────────────────────────────────────────────────────────
 
@@ -124,8 +119,9 @@ class ExcelService {
     required int year,
     required String businessName,
   }) {
-    final lastDataRow =
-        rows.isEmpty ? _firstDataRow : _firstDataRow + rows.length - 1;
+    final lastDataRow = rows.isEmpty
+        ? _firstDataRow
+        : _firstDataRow + rows.length - 1;
     final totalRow = lastDataRow + 1;
 
     // Cells are collected per row number and emitted in order: on a year with
@@ -138,10 +134,14 @@ class ExcelService {
     }
 
     // Title
-    final titleName =
-        businessName.trim().isEmpty ? '' : '${businessName.trim()} ';
-    cells(1, _str('A1', 'Inkomsten $titleName$year', _sTitle),
-        attrs: ' ht="21" customHeight="1"');
+    final titleName = businessName.trim().isEmpty
+        ? ''
+        : '${businessName.trim()} ';
+    cells(
+      1,
+      _str('A1', 'Inkomsten $titleName$year', _sTitle),
+      attrs: ' ht="21" customHeight="1"',
+    );
 
     // Header — the invoice list and the quarter block share one header row.
     const headers = [
@@ -171,8 +171,9 @@ class ExcelService {
       header.write(_str('${_col(i)}$_headerRow', headers[i], _sHeader));
     }
     for (var i = 0; i < quarterHeaders.length; i++) {
-      header
-          .write(_str('${_col(i + 11)}$_headerRow', quarterHeaders[i], _sHeader));
+      header.write(
+        _str('${_col(i + 11)}$_headerRow', quarterHeaders[i], _sHeader),
+      );
     }
     cells(_headerRow, header.toString(), attrs: ' ht="18" customHeight="1"');
 
@@ -203,18 +204,35 @@ class ExcelService {
       ..write(_str('B$totalRow', '', _sTotalText))
       ..write(_str('C$totalRow', '', _sTotalText))
       ..write(_str('D$totalRow', '', _sTotalText))
-      ..write(_str(
-        'E$totalRow',
-        '${rows.length} ${rows.length == 1 ? 'factuur' : 'facturen'}',
-        _sTotalText,
-      ))
-      ..write(_formula(
-          'F$totalRow', 'SUM(F$_firstDataRow:F$lastDataRow)', _sTotalMoney))
+      ..write(
+        _str(
+          'E$totalRow',
+          '${rows.length} ${rows.length == 1 ? 'factuur' : 'facturen'}',
+          _sTotalText,
+        ),
+      )
+      ..write(
+        _formula(
+          'F$totalRow',
+          'SUM(F$_firstDataRow:F$lastDataRow)',
+          _sTotalMoney,
+        ),
+      )
       ..write(_str('G$totalRow', '', _sTotalText))
-      ..write(_formula(
-          'H$totalRow', 'SUM(H$_firstDataRow:H$lastDataRow)', _sTotalMoney))
-      ..write(_formula(
-          'I$totalRow', 'SUM(I$_firstDataRow:I$lastDataRow)', _sTotalMoney))
+      ..write(
+        _formula(
+          'H$totalRow',
+          'SUM(H$_firstDataRow:H$lastDataRow)',
+          _sTotalMoney,
+        ),
+      )
+      ..write(
+        _formula(
+          'I$totalRow',
+          'SUM(I$_firstDataRow:I$lastDataRow)',
+          _sTotalMoney,
+        ),
+      )
       ..write(_str('J$totalRow', '', _sTotalText));
     cells(totalRow, totals.toString());
 
@@ -272,17 +290,21 @@ class ExcelService {
       buf.write(_str(cell(0), 'Jaar $year', _sTotalText));
       for (final c in [1, 2, 3]) {
         final letter = _col(c + 11);
-        buf.write(_formula(
-          cell(c),
-          'SUM($letter$_firstDataRow:$letter${_firstDataRow + 3})',
-          _sTotalMoney,
-        ));
+        buf.write(
+          _formula(
+            cell(c),
+            'SUM($letter$_firstDataRow:$letter${_firstDataRow + 3})',
+            _sTotalMoney,
+          ),
+        );
       }
-      buf.write(_formula(
-        cell(4),
-        'SUM(P$_firstDataRow:P${_firstDataRow + 3})',
-        _sTotalCount,
-      ));
+      buf.write(
+        _formula(
+          cell(4),
+          'SUM(P$_firstDataRow:P${_firstDataRow + 3})',
+          _sTotalCount,
+        ),
+      );
       // The last cumulative is the year total by definition.
       buf.write(_formula(cell(5), 'M$row', _sTotalMoney));
       buf.write(_formula(cell(6), 'N$row', _sTotalMoney));
@@ -302,19 +324,23 @@ class ExcelService {
     buf.write(_formula(cell(1), sumOf('F'), _sMoney));
     buf.write(_formula(cell(2), sumOf('H'), _sMoney));
     buf.write(_formula(cell(3), sumOf('I'), _sMoney));
-    buf.write(_formula(
-      cell(4),
-      'COUNTIFS($dates,">="&$from,$dates,"<"&$until)',
-      _sCount,
-    ));
+    buf.write(
+      _formula(
+        cell(4),
+        'COUNTIFS($dates,">="&$from,$dates,"<"&$until)',
+        _sCount,
+      ),
+    );
     // Cumulative: this quarter added to the ones before it.
     for (final c in [5, 6, 7]) {
       final source = _col(c + 7); // Q←M, R←N, S←O
-      buf.write(_formula(
-        cell(c),
-        'SUM(\$$source\$$_firstDataRow:$source$row)',
-        _sMoneyMuted,
-      ));
+      buf.write(
+        _formula(
+          cell(c),
+          'SUM(\$$source\$$_firstDataRow:$source$row)',
+          _sMoneyMuted,
+        ),
+      );
     }
     return buf.toString();
   }
@@ -324,7 +350,7 @@ class ExcelService {
   static String _str(String ref, String value, int style) => value.isEmpty
       ? '<c r="$ref" s="$style"/>'
       : '<c r="$ref" s="$style" t="inlineStr">'
-          '<is><t xml:space="preserve">${_esc(value)}</t></is></c>';
+            '<is><t xml:space="preserve">${_esc(value)}</t></is></c>';
 
   static String _num(String ref, num value, int style) =>
       '<c r="$ref" s="$style"><v>$value</v></c>';
@@ -337,10 +363,11 @@ class ExcelService {
   /// Excel's serial date: days since 1899-12-30. Counted in UTC — a local
   /// difference across the start of summer time is 23 hours short of a whole
   /// day and would round the date back by one.
-  static int _excelDate(DateTime date) =>
-      DateTime.utc(date.year, date.month, date.day)
-          .difference(DateTime.utc(1899, 12, 30))
-          .inDays;
+  static int _excelDate(DateTime date) => DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+  ).difference(DateTime.utc(1899, 12, 30)).inDays;
 
   /// Column letter for a zero-based index (0 → A, 11 → L).
   static String _col(int index) {

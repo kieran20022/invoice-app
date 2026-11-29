@@ -16,19 +16,18 @@ Invoice _invoice(
   List<InvoiceItem> items, {
   bool isQuote = false,
   String status = 'concept',
-}) =>
-    Invoice(
-      id: 'inv1',
-      invoiceNumber: 'F-0007',
-      issueDate: DateTime(2026, 1, 1),
-      clientNaam: 'Jan',
-      clientKenteken: 'AB-12-CD',
-      businessName: 'Garage',
-      items: items,
-      status: status,
-      createdAt: DateTime(2026, 1, 1),
-      isQuote: isQuote,
-    );
+}) => Invoice(
+  id: 'inv1',
+  invoiceNumber: 'F-0007',
+  issueDate: DateTime(2026, 1, 1),
+  clientNaam: 'Jan',
+  clientKenteken: 'AB-12-CD',
+  businessName: 'Garage',
+  items: items,
+  status: status,
+  createdAt: DateTime(2026, 1, 1),
+  isQuote: isQuote,
+);
 
 bool _tracked(String id) => id != 'labour';
 
@@ -92,10 +91,11 @@ void main() {
 
   group('stockDelta', () {
     test('only the difference since the last sync moves', () {
-      expect(
-        stockDelta({'tyre': 2, 'chain': 1}, {'tyre': 3, 'bulb': 1}),
-        {'tyre': 1, 'chain': -1, 'bulb': 1},
-      );
+      expect(stockDelta({'tyre': 2, 'chain': 1}, {'tyre': 3, 'bulb': 1}), {
+        'tyre': 1,
+        'chain': -1,
+        'bulb': 1,
+      });
     });
 
     test('an unchanged invoice moves nothing', () {

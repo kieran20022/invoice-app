@@ -26,11 +26,7 @@ class DownloadService {
       try {
         final location = await _channel.invokeMethod<String>(
           'saveToDownloads',
-          {
-            'bytes': bytes,
-            'filename': filename,
-            'mimeType': mimeType,
-          },
+          {'bytes': bytes, 'filename': filename, 'mimeType': mimeType},
         );
         if (location == null || location.isEmpty) {
           throw const DownloadException('Opslaan mislukt');

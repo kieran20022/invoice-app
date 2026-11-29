@@ -135,7 +135,9 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
             ),
             decoration: BoxDecoration(
               color: AppTheme.surf(context),
-              border: Border(top: BorderSide(color: AppTheme.borderOf(context))),
+              border: Border(
+                top: BorderSide(color: AppTheme.borderOf(context)),
+              ),
             ),
             child: Row(
               children: [
@@ -287,11 +289,13 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
     } else {
       await context.read<InvoiceProvider>().updateStatus(_invoice.id, action);
       final paidAt = Invoice.paidAtFor(action);
-      setState(() => _invoice = _invoice.copyWith(
-            status: action,
-            paidAt: paidAt,
-            clearPaidAt: paidAt == null,
-          ));
+      setState(
+        () => _invoice = _invoice.copyWith(
+          status: action,
+          paidAt: paidAt,
+          clearPaidAt: paidAt == null,
+        ),
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

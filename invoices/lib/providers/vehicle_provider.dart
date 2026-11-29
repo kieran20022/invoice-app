@@ -26,17 +26,19 @@ class VehicleProvider extends ChangeNotifier {
       return;
     }
 
-    _sub = _firestore.vehiclesStream(userId).listen(
-      (vehicles) {
-        _vehicles = vehicles;
-        _isLoaded = true;
-        notifyListeners();
-      },
-      onError: (_) {
-        _isLoaded = true;
-        notifyListeners();
-      },
-    );
+    _sub = _firestore
+        .vehiclesStream(userId)
+        .listen(
+          (vehicles) {
+            _vehicles = vehicles;
+            _isLoaded = true;
+            notifyListeners();
+          },
+          onError: (_) {
+            _isLoaded = true;
+            notifyListeners();
+          },
+        );
   }
 
   Future<void> saveVehicle(Vehicle vehicle) async {

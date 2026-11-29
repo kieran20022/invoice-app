@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../config/theme.dart';
 import '../../models/invoice.dart';
 import '../../services/excel_service.dart';
+import '../../utils/invoice_filters.dart';
 
 String? _invoiceCount(int count) =>
     count == 0 ? null : '$count ${count == 1 ? 'factuur' : 'facturen'}';
@@ -190,6 +191,23 @@ class _InvoiceStatsScreenState extends State<InvoiceStatsScreen> {
     }
   }
 
+  /// Goes back to the Facturen tab listing the invoices behind a tapped stat:
+  /// the selected months plus whatever narrows it to that stat.
+  void _show({
+    Set<String> chips = const {},
+    AdvancedInvoiceFilter advanced = AdvancedInvoiceFilter.none,
+    String search = '',
+  }) => Navigator.of(context).pop(
+    InvoiceListFilter(
+      chips: chips,
+      advanced: advanced.copyWith(months: {..._selectedMonths}),
+      search: search,
+    ),
+  );
+
+  void _showPayment(String state) =>
+      _show(advanced: AdvancedInvoiceFilter(payment: {state}));
+
   /// Offers a year and downloads it as the Inkomsten overzicht: an Excel file
   /// listing that year's invoices with the quarter totals beside them.
   Future<void> _downloadIncomeOverview(BuildContext context) async {
@@ -374,6 +392,23 @@ class _InvoiceStatsScreenState extends State<InvoiceStatsScreen> {
     final cashTotal = cash.fold(0.0, (s, i) => s + i.totaalInclBtw);
     final cardTotal = card.fold(0.0, (s, i) => s + i.totaalInclBtw);
 
+    // What the invoices were for: a vehicle (kenteken) or a product. An
+    // invoice carrying both counts as a vehicle, the way the card, PDF and
+    // email lead with the kenteken; one with neither is left to "Overig".
+    final byKenteken = invoices
+        .where((i) => i.clientKenteken.trim().isNotEmpty)
+        .toList();
+    final byProduct = invoices
+        .where(
+          (i) =>
+              i.clientKenteken.trim().isEmpty &&
+              i.clientProductType.trim().isNotEmpty,
+        )
+        .toList();
+    final otherCount = invoices.length - byKenteken.length - byProduct.length;
+    final kentekenTotal = byKenteken.fold(0.0, (s, i) => s + i.totaalInclBtw);
+    final productTotal = byProduct.fold(0.0, (s, i) => s + i.totaalInclBtw);
+
     return Scaffold(
       backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
@@ -413,6 +448,9 @@ class _InvoiceStatsScreenState extends State<InvoiceStatsScreen> {
             total: monthTotal,
             paid: monthPaid,
             count: invoices.length,
+            onTotal: () => _show(),
+            onPaid: () => _show(chips: {InvoiceFilters.betaald}),
+            onOpen: () => _showPayment(AdvancedInvoiceFilter.open),
           ),
           const Divider(height: 1),
           Expanded(
@@ -632,6 +670,7 @@ class _InvoiceStatsScreenState extends State<InvoiceStatsScreen> {
                               icon: Icons.payments_rounded,
                               color: AppTheme.cash,
                               subtitle: _invoiceCount(cash.length),
+                              onTap: () => _showPayment(Invoice.paidCash),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -646,6 +685,7 @@ class _InvoiceStatsScreenState extends State<InvoiceStatsScreen> {
                               icon: Icons.credit_card_rounded,
                               color: AppTheme.card,
                               subtitle: _invoiceCount(card.length),
+                              onTap: () => _showPayment(Invoice.paidCard),
                             ),
                           ),
                         ],
@@ -661,6 +701,8 @@ class _InvoiceStatsScreenState extends State<InvoiceStatsScreen> {
                               value: '${paymentRate.toStringAsFixed(0)}%',
                               icon: Icons.check_circle_outline,
                               color: const Color(0xFF10B981),
+                              onTap: () =>
+                                  _show(chips: {InvoiceFilters.betaald}),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -677,6 +719,11 @@ class _InvoiceStatsScreenState extends State<InvoiceStatsScreen> {
                               icon: Icons.trending_up_rounded,
                               color: AppTheme.primary,
                               subtitle: largestInvoice?.invoiceNumber,
+                              onTap: largestInvoice == null
+                                  ? null
+                                  : () => _show(
+                                      search: largestInvoice.invoiceNumber,
+                                    ),
                             ),
                           ),
                         ],
@@ -693,8 +740,69 @@ class _InvoiceStatsScreenState extends State<InvoiceStatsScreen> {
                         card: card.length,
                         legacyPaid: legacyPaidCount,
                         total: invoices.length,
+                        onTapStatus: (status) => status == 'concept'
+                            ? _show(chips: {InvoiceFilters.concept})
+                            : _showPayment(status),
                       ),
                     ),
+
+                    // ── Kenteken / Product ────────────────────────────────
+                    _SectionHeader('Kenteken / Product'),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        otherCount > 0 ? 8 : 24,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _StatCard(
+                              label: 'Kenteken',
+                              value: formatMoney(
+                                kentekenTotal,
+                                currency: currency,
+                                decimals: 0,
+                              ),
+                              icon: Icons.moped_outlined,
+                              color: AppTheme.primary,
+                              subtitle: _invoiceCount(byKenteken.length),
+                              onTap: () =>
+                                  _show(chips: {InvoiceFilters.kenteken}),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _StatCard(
+                              label: 'Product',
+                              value: formatMoney(
+                                productTotal,
+                                currency: currency,
+                                decimals: 0,
+                              ),
+                              icon: Icons.inventory_2_outlined,
+                              color: const Color(0xFF0EA5E9),
+                              subtitle: _invoiceCount(byProduct.length),
+                              onTap: () =>
+                                  _show(chips: {InvoiceFilters.product}),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (otherCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        child: Text(
+                          'Overig: ${_invoiceCount(otherCount)} zonder '
+                          'kenteken of product',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ),
 
                     // ── Top klanten ───────────────────────────────────────
                     if (topClients.isNotEmpty) ...[
@@ -712,6 +820,11 @@ class _InvoiceStatsScreenState extends State<InvoiceStatsScreen> {
                                     ? topClients[i].value / monthTotal
                                     : 0,
                                 currency: currency,
+                                onTap: () => _show(
+                                  advanced: AdvancedInvoiceFilter(
+                                    clients: {topClients[i].key},
+                                  ),
+                                ),
                               ),
                           ],
                         ),
@@ -767,12 +880,16 @@ class _SummaryRow extends StatelessWidget {
   final String currency;
   final double total, paid;
   final int count;
+  final VoidCallback onTotal, onPaid, onOpen;
 
   const _SummaryRow({
     required this.currency,
     required this.total,
     required this.paid,
     required this.count,
+    required this.onTotal,
+    required this.onPaid,
+    required this.onOpen,
   });
 
   @override
@@ -785,21 +902,29 @@ class _SummaryRow extends StatelessWidget {
           'Totaal',
           formatMoney(total, currency: currency, decimals: 0),
           AppTheme.onSurface(context),
+          onTap: onTotal,
         ),
         _divider(context),
         _Cell(
           'Betaald',
           formatMoney(paid, currency: currency, decimals: 0),
           const Color(0xFF10B981),
+          onTap: onPaid,
         ),
         _divider(context),
         _Cell(
           'Openstaand',
           formatMoney((total - paid), currency: currency, decimals: 0),
           AppTheme.error,
+          onTap: onOpen,
         ),
         _divider(context),
-        _Cell('Aantal', '$count', AppTheme.onSurfaceVariant(context)),
+        _Cell(
+          'Aantal',
+          '$count',
+          AppTheme.onSurfaceVariant(context),
+          onTap: onTotal,
+        ),
       ],
     ),
   );
@@ -815,25 +940,30 @@ class _SummaryRow extends StatelessWidget {
 class _Cell extends StatelessWidget {
   final String label, value;
   final Color color;
-  const _Cell(this.label, this.value, this.color);
+  final VoidCallback? onTap;
+  const _Cell(this.label, this.value, this.color, {this.onTap});
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
-      ),
-      Text(
-        value,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontSize: 15,
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
         ),
-      ),
-    ],
+        Text(
+          value,
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -916,57 +1046,71 @@ class _StatCard extends StatelessWidget {
   final Color color;
   final String? subtitle;
 
+  /// Opens the Facturen tab on the invoices behind this stat; null for a
+  /// figure that does not stand for a set of invoices (an average).
+  final VoidCallback? onTap;
+
   const _StatCard({
     required this.label,
     required this.value,
     required this.icon,
     required this.color,
     this.subtitle,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppTheme.surf(context),
+    return Material(
+      color: AppTheme.surf(context),
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.borderOf(context)),
+        side: BorderSide(color: AppTheme.borderOf(context)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 14, color: color),
-              const SizedBox(width: 5),
+              Row(
+                children: [
+                  Icon(icon, size: 14, color: color),
+                  const SizedBox(width: 5),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
               Text(
-                label,
+                value,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle ?? '',
                 style: const TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w500,
                   color: AppTheme.textSecondary,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle ?? '',
-            style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -981,12 +1125,17 @@ class _StatusBreakdown extends StatelessWidget {
   /// when there are any, so a month of new invoices does not carry it.
   final int legacyPaid;
 
+  /// Called with the tapped row's status: [Invoice.paidCash],
+  /// [Invoice.paidCard], `'betaald'` or `'concept'`.
+  final ValueChanged<String> onTapStatus;
+
   const _StatusBreakdown({
     required this.concept,
     required this.cash,
     required this.card,
     required this.legacyPaid,
     required this.total,
+    required this.onTapStatus,
   });
 
   @override
@@ -1005,6 +1154,7 @@ class _StatusBreakdown extends StatelessWidget {
             count: cash,
             total: total,
             color: AppTheme.cash,
+            onTap: () => onTapStatus(Invoice.paidCash),
           ),
           const SizedBox(height: 12),
           _StatusRow(
@@ -1012,6 +1162,7 @@ class _StatusBreakdown extends StatelessWidget {
             count: card,
             total: total,
             color: AppTheme.card,
+            onTap: () => onTapStatus(Invoice.paidCard),
           ),
           if (legacyPaid > 0) ...[
             const SizedBox(height: 12),
@@ -1020,6 +1171,7 @@ class _StatusBreakdown extends StatelessWidget {
               count: legacyPaid,
               total: total,
               color: const Color(0xFF10B981),
+              onTap: () => onTapStatus(AdvancedInvoiceFilter.legacyPaid),
             ),
           ],
           const SizedBox(height: 12),
@@ -1028,6 +1180,7 @@ class _StatusBreakdown extends StatelessWidget {
             count: concept,
             total: total,
             color: AppTheme.textSecondary,
+            onTap: () => onTapStatus('concept'),
           ),
         ],
       ),
@@ -1039,64 +1192,70 @@ class _StatusRow extends StatelessWidget {
   final String label;
   final int count, total;
   final Color color;
+  final VoidCallback onTap;
   const _StatusRow({
     required this.label,
     required this.count,
     required this.total,
     required this.color,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final share = total > 0 ? count / total : 0.0;
-    return Column(
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: color,
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              '(${(share * 100).toStringAsFixed(0)}%)',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppTheme.textSecondary,
+              const SizedBox(width: 6),
+              Text(
+                '(${(share * 100).toStringAsFixed(0)}%)',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: share,
-            minHeight: 5,
-            backgroundColor: color.withAlpha(30),
-            valueColor: AlwaysStoppedAnimation<Color>(color),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: share,
+              minHeight: 5,
+              backgroundColor: color.withAlpha(30),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1107,99 +1266,109 @@ class _ClientRow extends StatelessWidget {
   final int rank;
   final String name, currency;
   final double amount, share;
+  final VoidCallback onTap;
   const _ClientRow({
     required this.rank,
     required this.name,
     required this.amount,
     required this.share,
     required this.currency,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
         color: AppTheme.surf(context),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.borderOf(context)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: rank == 1
-                  ? AppTheme.primary.withAlpha(26)
-                  : AppTheme.borderOf(context).withAlpha(80),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                '$rank',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: rank == 1
-                      ? AppTheme.primary
-                      : AppTheme.onSurfaceVariant(context),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: AppTheme.borderOf(context)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
               children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: rank == 1
+                        ? AppTheme.primary.withAlpha(26)
+                        : AppTheme.borderOf(context).withAlpha(80),
+                    shape: BoxShape.circle,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: share,
-                    minHeight: 4,
-                    backgroundColor: AppTheme.primary.withAlpha(20),
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      AppTheme.primary,
+                  child: Center(
+                    child: Text(
+                      '$rank',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: rank == 1
+                            ? AppTheme.primary
+                            : AppTheme.onSurfaceVariant(context),
+                      ),
                     ),
                   ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: share,
+                          minHeight: 4,
+                          backgroundColor: AppTheme.primary.withAlpha(20),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppTheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formatMoney(amount, currency: currency, decimals: 0),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                    Text(
+                      '${(share * 100).toStringAsFixed(0)}%',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                formatMoney(amount, currency: currency, decimals: 0),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.primary,
-                ),
-              ),
-              Text(
-                '${(share * 100).toStringAsFixed(0)}%',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

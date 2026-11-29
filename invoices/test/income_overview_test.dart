@@ -12,28 +12,27 @@ Invoice _invoice({
   bool isQuote = false,
   DateTime? paidAt,
   String kmstand = '',
-}) =>
-    Invoice(
-      id: number,
-      invoiceNumber: number,
-      issueDate: date,
-      clientNaam: 'Jan',
-      clientKenteken: 'AB-12-CD',
-      clientKmstand: kmstand,
-      businessName: 'Bromfix',
-      items: [
-        InvoiceItem(
-          id: '1',
-          omschrijving: 'Reparatie',
-          aantal: qty,
-          prijsExBtw: price,
-        ),
-      ],
-      status: status,
-      paidAt: paidAt,
-      createdAt: date,
-      isQuote: isQuote,
-    );
+}) => Invoice(
+  id: number,
+  invoiceNumber: number,
+  issueDate: date,
+  clientNaam: 'Jan',
+  clientKenteken: 'AB-12-CD',
+  clientKmstand: kmstand,
+  businessName: 'Bromfix',
+  items: [
+    InvoiceItem(
+      id: '1',
+      omschrijving: 'Reparatie',
+      aantal: qty,
+      prijsExBtw: price,
+    ),
+  ],
+  status: status,
+  paidAt: paidAt,
+  createdAt: date,
+  isQuote: isQuote,
+);
 
 String _sheetOf(List<Invoice> invoices, int year) {
   final bytes = ExcelService.build(
@@ -49,10 +48,9 @@ String _sheetOf(List<Invoice> invoices, int year) {
 }
 
 /// The row numbers in the sheet, in the order they are written.
-List<int> _rowOrder(String sheet) => RegExp(r'<row r="(\d+)"')
-    .allMatches(sheet)
-    .map((m) => int.parse(m[1]!))
-    .toList();
+List<int> _rowOrder(String sheet) => RegExp(
+  r'<row r="(\d+)"',
+).allMatches(sheet).map((m) => int.parse(m[1]!)).toList();
 
 void main() {
   group('Inkomsten overzicht', () {
@@ -75,14 +73,17 @@ void main() {
       ], 2025);
 
       expect(rows.map((i) => i.invoiceNumber), ['F2', 'F1']);
-      expect(ExcelService.invoicesForYear([
-        _invoice(
-          number: 'F1',
-          date: DateTime(2024, 12, 28),
-          price: 50,
-          paidAt: DateTime(2025, 1, 6),
-        ),
-      ], 2024), isEmpty);
+      expect(
+        ExcelService.invoicesForYear([
+          _invoice(
+            number: 'F1',
+            date: DateTime(2024, 12, 28),
+            price: 50,
+            paidAt: DateTime(2025, 1, 6),
+          ),
+        ], 2024),
+        isEmpty,
+      );
     });
 
     test('orders by number within one day, by sequence not by text', () {
@@ -126,40 +127,36 @@ void main() {
     });
 
     test('the KM stand column carries the vehicle reading', () {
-      final sheet = _sheetOf(
-        [
-          _invoice(
-            number: 'F1',
-            date: DateTime(2025, 3, 4),
-            price: 100,
-            kmstand: '24500',
-          ),
-        ],
-        2025,
-      );
+      final sheet = _sheetOf([
+        _invoice(
+          number: 'F1',
+          date: DateTime(2025, 3, 4),
+          price: 100,
+          kmstand: '24500',
+        ),
+      ], 2025);
 
       expect(sheet, contains('<is><t xml:space="preserve">KM Stand</t></is>'));
       expect(
         sheet,
-        contains('<c r="E3" s="3" t="inlineStr">'
-            '<is><t xml:space="preserve">24500</t></is></c>'),
+        contains(
+          '<c r="E3" s="3" t="inlineStr">'
+          '<is><t xml:space="preserve">24500</t></is></c>',
+        ),
       );
       // Nothing in the file says Openstaand any more.
       expect(sheet, isNot(contains('Openstaand')));
     });
 
     test('the sheet dates a row on its payment date', () {
-      final sheet = _sheetOf(
-        [
-          _invoice(
-            number: 'F1',
-            date: DateTime(2025, 3, 4),
-            price: 100,
-            paidAt: DateTime(2025, 4, 2),
-          ),
-        ],
-        2025,
-      );
+      final sheet = _sheetOf([
+        _invoice(
+          number: 'F1',
+          date: DateTime(2025, 3, 4),
+          price: 100,
+          paidAt: DateTime(2025, 4, 2),
+        ),
+      ], 2025);
 
       // 2 April 2025, not 4 March (45720) — and so it counts towards Q2.
       expect(sheet, contains('<c r="B3" s="5"><v>45749</v></c>'));
@@ -190,10 +187,9 @@ void main() {
     });
 
     test('writes a row per invoice with its VAT split', () {
-      final sheet = _sheetOf(
-        [_invoice(number: 'F1', date: DateTime(2025, 3, 4), price: 100)],
-        2025,
-      );
+      final sheet = _sheetOf([
+        _invoice(number: 'F1', date: DateTime(2025, 3, 4), price: 100),
+      ], 2025);
 
       // Row 3 is the first data row: number, date serial, amounts.
       expect(sheet, contains('<is><t xml:space="preserve">F1</t></is>'));
@@ -204,20 +200,19 @@ void main() {
     });
 
     test('quarters sum the list by date, with a running cumulative', () {
-      final sheet = _sheetOf(
-        [
-          _invoice(number: 'F1', date: DateTime(2025, 2, 1), price: 100),
-          _invoice(number: 'F2', date: DateTime(2025, 5, 1), price: 200),
-        ],
-        2025,
-      );
+      final sheet = _sheetOf([
+        _invoice(number: 'F1', date: DateTime(2025, 2, 1), price: 100),
+        _invoice(number: 'F2', date: DateTime(2025, 5, 1), price: 200),
+      ], 2025);
 
       // Q1 runs from 1 January (45658) up to, but not including, 1 April
       // (45748) — a day count that must not slip when summer time starts.
       expect(
         sheet,
-        contains('SUMIFS(\$F\$3:\$F\$4,\$B\$3:\$B\$4,&quot;&gt;=&quot;&amp;45658,'
-            '\$B\$3:\$B\$4,&quot;&lt;&quot;&amp;45748)'),
+        contains(
+          'SUMIFS(\$F\$3:\$F\$4,\$B\$3:\$B\$4,&quot;&gt;=&quot;&amp;45658,'
+          '\$B\$3:\$B\$4,&quot;&lt;&quot;&amp;45748)',
+        ),
       );
       // Q2's cumulative adds the quarters above it.
       expect(sheet, contains('<c r="Q4" s="12"><f>SUM(\$M\$3:M4)</f></c>'));
@@ -228,10 +223,9 @@ void main() {
     test('rows are written in ascending order on a short year', () {
       // One invoice puts the totals row (4) in the middle of the quarter
       // block (3-7); Excel rejects a sheet whose rows are out of order.
-      final sheet = _sheetOf(
-        [_invoice(number: 'F1', date: DateTime(2025, 2, 1), price: 100)],
-        2025,
-      );
+      final sheet = _sheetOf([
+        _invoice(number: 'F1', date: DateTime(2025, 2, 1), price: 100),
+      ], 2025);
       final order = _rowOrder(sheet);
 
       expect(order, [1, 2, 3, 4, 5, 6, 7]);
@@ -246,7 +240,10 @@ void main() {
     });
 
     test('filename carries the business and the year', () {
-      expect(ExcelService.filename(2025, 'Bromfix'), 'Inkomsten Bromfix 2025.xlsx');
+      expect(
+        ExcelService.filename(2025, 'Bromfix'),
+        'Inkomsten Bromfix 2025.xlsx',
+      );
       expect(ExcelService.filename(2025, ''), 'Inkomsten 2025.xlsx');
     });
 

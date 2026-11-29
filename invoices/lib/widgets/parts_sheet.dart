@@ -24,20 +24,19 @@ Future<List<ItemPart>?> showPartsSheet(
   required List<Product> components,
   List<ItemPart> current = const [],
   String confirmLabel = 'Opslaan',
-}) =>
-    showModalBottomSheet<List<ItemPart>>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _PartsSheet(
-        title: title,
-        components: components,
-        current: current,
-        confirmLabel: confirmLabel,
-      ),
-    );
+}) => showModalBottomSheet<List<ItemPart>>(
+  context: context,
+  isScrollControlled: true,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+  ),
+  builder: (_) => _PartsSheet(
+    title: title,
+    components: components,
+    current: current,
+    confirmLabel: confirmLabel,
+  ),
+);
 
 class _PartsSheet extends StatefulWidget {
   final String title;
@@ -63,7 +62,7 @@ class _PartRow {
   final TextEditingController qty;
 
   _PartRow(this.productId, this.naam, this.product, double aantal)
-      : qty = TextEditingController(text: aantal > 0 ? formatStock(aantal) : '');
+    : qty = TextEditingController(text: aantal > 0 ? formatStock(aantal) : '');
 
   double get aantal => parseDecimalInput(qty.text) ?? 0;
 }
@@ -154,16 +153,11 @@ class _PartsSheetState extends State<_PartsSheet> {
           Flexible(
             child: ListView(
               shrinkWrap: true,
-              children: [
-                for (final r in _rows) _buildRow(r),
-              ],
+              children: [for (final r in _rows) _buildRow(r)],
             ),
           ),
           const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _confirm,
-            child: Text(widget.confirmLabel),
-          ),
+          ElevatedButton(onPressed: _confirm, child: Text(widget.confirmLabel)),
         ],
       ),
     );
@@ -215,13 +209,16 @@ class _PartsSheetState extends State<_PartsSheet> {
               child: TextField(
                 controller: r.qty,
                 textAlign: TextAlign.center,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: const InputDecoration(
                   hintText: '0',
                   isDense: true,
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -244,18 +241,14 @@ Future<List<String>?> showComponentPicker(
   BuildContext context, {
   required List<Product> candidates,
   required List<String> selected,
-}) =>
-    showModalBottomSheet<List<String>>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _ComponentPicker(
-        candidates: candidates,
-        selected: selected,
-      ),
-    );
+}) => showModalBottomSheet<List<String>>(
+  context: context,
+  isScrollControlled: true,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+  ),
+  builder: (_) => _ComponentPicker(candidates: candidates, selected: selected),
+);
 
 class _ComponentPicker extends StatefulWidget {
   final List<Product> candidates;
@@ -275,11 +268,13 @@ class _ComponentPickerState extends State<_ComponentPicker> {
   Widget build(BuildContext context) {
     final q = _query.trim().toLowerCase();
     final shown = widget.candidates
-        .where((p) =>
-            q.isEmpty ||
-            p.name.toLowerCase().contains(q) ||
-            p.category.toLowerCase().contains(q) ||
-            p.subCategory.toLowerCase().contains(q))
+        .where(
+          (p) =>
+              q.isEmpty ||
+              p.name.toLowerCase().contains(q) ||
+              p.category.toLowerCase().contains(q) ||
+              p.subCategory.toLowerCase().contains(q),
+        )
         .toList();
     return SizedBox(
       height: MediaQuery.of(context).size.height * 0.8,

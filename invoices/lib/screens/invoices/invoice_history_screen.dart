@@ -12,6 +12,7 @@ import '../../services/email_service.dart';
 import '../../services/pdf_service.dart';
 import '../../utils/invoice_filters.dart';
 import '../../utils/price.dart';
+import 'advanced_filter_sheet.dart';
 import 'movable_invoice_card.dart';
 import 'invoice_preview_screen.dart';
 import 'invoice_stats_screen.dart';
@@ -55,6 +56,50 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
   /// The picked filter chips; empty is the plain "Facturen" list.
   Set<String> _filters = {};
   String _search = '';
+
+  /// Holds the search text so a filter handed back by the stats screen can
+  /// show its search in the field.
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// Back to the plain list: no chips, no extended filter, no search.
+  void _clearAll() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _filters = {};
+      _advanced = AdvancedInvoiceFilter.none;
+      _search = '';
+      _searchController.clear();
+    });
+  }
+
+  /// Opens the stats. Tapping a stat there comes back with the filter for
+  /// the invoices behind it, which replaces whatever the list showed.
+  Future<void> _openStats(List<Invoice> facturen) async {
+    final filter = await Navigator.of(context).push<InvoiceListFilter>(
+      MaterialPageRoute(
+        builder: (_) => InvoiceStatsScreen(allInvoices: facturen),
+      ),
+    );
+    if (filter == null || !mounted) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _selected.clear();
+      _filters = {...filter.chips};
+      _advanced = filter.advanced;
+      _search = filter.search;
+      _searchController.text = filter.search;
+    });
+  }
+
+  /// The extended filter from the tune button, narrowing what the search and
+  /// chips list.
+  AdvancedInvoiceFilter _advanced = AdvancedInvoiceFilter.none;
   _Sort _sort = _Sort.numberDesc;
 
   /// Ids of the cards picked for a bulk action. Selecting starts with a
@@ -264,6 +309,16 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
     }
   }
 
+  Future<void> _openAdvanced(List<Invoice> base, List<Invoice> all) async {
+    final result = await showAdvancedFilterSheet(
+      context,
+      current: _advanced,
+      base: base,
+      all: all,
+    );
+    if (result != null && mounted) setState(() => _advanced = result);
+  }
+
   /// Marking an invoice paid, swiped right and up (contant) or right and
   /// down (pin). A quote carries no payment state, so it gets neither.
   MovableCardAction? _paidAction(Invoice invoice, String status) {
@@ -324,7 +379,9 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
     // filters skip them and the revenue stats leave them out.
     final facturen = provider.invoices.where((i) => !i.isQuote).toList();
 
-    final invoices = provider.invoices.where((inv) {
+    // What the search and chips list; the extended filter narrows it, and
+    // its sheet counts against it so "Toon 12 documenten" is what you get.
+    final searched = provider.invoices.where((inv) {
       if (!InvoiceFilters.matches(inv, _filters)) return false;
       if (_search.isNotEmpty) {
         final q = _search.toLowerCase();
@@ -333,7 +390,11 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
             inv.clientKenteken.toLowerCase().contains(q);
       }
       return true;
-    }).toList()..sort((a, b) => _compare(a, b, _sort));
+    }).toList();
+    final invoices = searched.where(_advanced.matches).toList()
+      ..sort((a, b) => _compare(a, b, _sort));
+    final anyFilter =
+        _filters.isNotEmpty || !_advanced.isEmpty || _search.isNotEmpty;
 
     // Only what is on screen can be ticked, so "select all" means the list as
     // it is currently filtered.
@@ -407,8 +468,14 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
                                 ),
                               ),
                             ),
+                            controller: _searchController,
                             onChanged: (v) => setState(() => _search = v),
                           ),
+                        ),
+                        _AdvancedFilterButton(
+                          activeCount: _advanced.activeCount,
+                          onPressed: () =>
+                              _openAdvanced(searched, provider.invoices),
                         ),
                         _SortButton(
                           sort: _sort,
@@ -421,6 +488,30 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
+                          // First in the row so it is in reach without
+                          // scrolling, and only there when there is
+                          // something to clear.
+                          if (anyFilter)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ActionChip(
+                                avatar: const Icon(
+                                  Icons.filter_alt_off_outlined,
+                                  size: 18,
+                                  color: AppTheme.error,
+                                ),
+                                label: const Text('Wissen'),
+                                tooltip: 'Alle filters en zoekopdracht wissen',
+                                onPressed: _clearAll,
+                                labelStyle: const TextStyle(
+                                  color: AppTheme.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                side: BorderSide(
+                                  color: AppTheme.error.withAlpha(90),
+                                ),
+                              ),
+                            ),
                           _FilterChip(
                             label: 'Facturen',
                             selected: _filters.isEmpty,
@@ -512,12 +603,7 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
                               inv.issueDate.month == DateTime.now().month,
                         )
                         .toList(),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            InvoiceStatsScreen(allInvoices: facturen),
-                      ),
-                    ),
+                    onTap: () => _openStats(facturen),
                   ),
                 ],
               ),
@@ -527,7 +613,10 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
               child: !provider.isLoaded
                   ? const Center(child: CircularProgressIndicator())
                   : invoices.isEmpty
-                  ? _EmptyState(filtered: _filters.isNotEmpty, search: _search)
+                  ? _EmptyState(
+                      filtered: _filters.isNotEmpty || !_advanced.isEmpty,
+                      search: _search,
+                    )
                   : ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: invoices.length,
@@ -1261,6 +1350,28 @@ class _SettleRangesSheetState extends State<_SettleRangesSheet> {
       ),
     );
   }
+}
+
+/// Opens the extended filter; the badge counts the parts that are set.
+class _AdvancedFilterButton extends StatelessWidget {
+  final int activeCount;
+  final VoidCallback onPressed;
+  const _AdvancedFilterButton({
+    required this.activeCount,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Uitgebreid filteren',
+    onPressed: onPressed,
+    icon: Badge(
+      isLabelVisible: activeCount > 0,
+      label: Text('$activeCount'),
+      backgroundColor: AppTheme.primary,
+      child: Icon(Icons.tune, color: activeCount > 0 ? AppTheme.primary : null),
+    ),
+  );
 }
 
 /// Picks the list order. Sits beside the search field rather than among the

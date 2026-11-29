@@ -17,16 +17,16 @@ class ItemPart {
   });
 
   Map<String, dynamic> toMap() => {
-        'productId': productId,
-        'naam': naam,
-        'aantal': aantal,
-      };
+    'productId': productId,
+    'naam': naam,
+    'aantal': aantal,
+  };
 
   factory ItemPart.fromMap(Map<String, dynamic> map) => ItemPart(
-        productId: map['productId'] ?? '',
-        naam: map['naam'] ?? '',
-        aantal: (map['aantal'] as num?)?.toDouble() ?? 0,
-      );
+    productId: map['productId'] ?? '',
+    naam: map['naam'] ?? '',
+    aantal: (map['aantal'] as num?)?.toDouble() ?? 0,
+  );
 }
 
 class InvoiceItem {
@@ -82,31 +82,31 @@ class InvoiceItem {
       qty == qty.truncateToDouble() ? qty.toInt().toString() : qty.toString();
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'omschrijving': omschrijving,
-        'beschrijving': beschrijving,
-        'toonBeschrijving': toonBeschrijving,
-        'aantal': aantal,
-        'aantalTot': aantalTot,
-        'prijsExBtw': prijsExBtw,
-        'productId': productId,
-        'parts': [for (final p in parts) p.toMap()],
-      };
+    'id': id,
+    'omschrijving': omschrijving,
+    'beschrijving': beschrijving,
+    'toonBeschrijving': toonBeschrijving,
+    'aantal': aantal,
+    'aantalTot': aantalTot,
+    'prijsExBtw': prijsExBtw,
+    'productId': productId,
+    'parts': [for (final p in parts) p.toMap()],
+  };
 
   factory InvoiceItem.fromMap(Map<String, dynamic> map) => InvoiceItem(
-        id: map['id'] ?? '',
-        omschrijving: map['omschrijving'] ?? map['name'] ?? '',
-        beschrijving: map['beschrijving'] ?? '',
-        toonBeschrijving: map['toonBeschrijving'] == true,
-        aantal: (map['aantal'] ?? map['quantity'] ?? 1.0).toDouble(),
-        aantalTot: (map['aantalTot'] as num?)?.toDouble(),
-        prijsExBtw: (map['prijsExBtw'] ?? map['unitPrice'] ?? 0.0).toDouble(),
-        productId: map['productId'],
-        parts: [
-          for (final p in (map['parts'] as List? ?? const []))
-            ItemPart.fromMap(Map<String, dynamic>.from(p as Map)),
-        ],
-      );
+    id: map['id'] ?? '',
+    omschrijving: map['omschrijving'] ?? map['name'] ?? '',
+    beschrijving: map['beschrijving'] ?? '',
+    toonBeschrijving: map['toonBeschrijving'] == true,
+    aantal: (map['aantal'] ?? map['quantity'] ?? 1.0).toDouble(),
+    aantalTot: (map['aantalTot'] as num?)?.toDouble(),
+    prijsExBtw: (map['prijsExBtw'] ?? map['unitPrice'] ?? 0.0).toDouble(),
+    productId: map['productId'],
+    parts: [
+      for (final p in (map['parts'] as List? ?? const []))
+        ItemPart.fromMap(Map<String, dynamic>.from(p as Map)),
+    ],
+  );
 
   InvoiceItem copyWith({
     String? omschrijving,
@@ -117,18 +117,17 @@ class InvoiceItem {
     bool clearAantalTot = false,
     double? prijsExBtw,
     List<ItemPart>? parts,
-  }) =>
-      InvoiceItem(
-        id: id,
-        omschrijving: omschrijving ?? this.omschrijving,
-        beschrijving: beschrijving ?? this.beschrijving,
-        toonBeschrijving: toonBeschrijving ?? this.toonBeschrijving,
-        aantal: aantal ?? this.aantal,
-        aantalTot: clearAantalTot ? null : (aantalTot ?? this.aantalTot),
-        prijsExBtw: prijsExBtw ?? this.prijsExBtw,
-        productId: productId,
-        parts: parts ?? this.parts,
-      );
+  }) => InvoiceItem(
+    id: id,
+    omschrijving: omschrijving ?? this.omschrijving,
+    beschrijving: beschrijving ?? this.beschrijving,
+    toonBeschrijving: toonBeschrijving ?? this.toonBeschrijving,
+    aantal: aantal ?? this.aantal,
+    aantalTot: clearAantalTot ? null : (aantalTot ?? this.aantalTot),
+    prijsExBtw: prijsExBtw ?? this.prijsExBtw,
+    productId: productId,
+    parts: parts ?? this.parts,
+  );
 }
 
 class Invoice {
@@ -220,7 +219,8 @@ class Invoice {
 
   /// Upper bound of the totals. Equal to the plain totals unless an item was
   /// estimated as a range, in which case the document quotes a span.
-  double get subtotaalExBtwMax => items.fold(0, (s, i) => s + i.totalExBtwMax());
+  double get subtotaalExBtwMax =>
+      items.fold(0, (s, i) => s + i.totalExBtwMax());
   double get btwBedragMax => subtotaalExBtwMax * (taxRate / 100);
   double get totaalInclBtwMax => subtotaalExBtwMax + btwBedragMax;
 
@@ -256,20 +256,20 @@ class Invoice {
   /// The payment state as shown in the app: the method is part of the state,
   /// so a card says "Contant betaald" rather than a bare "Betaald".
   String get statusLabel => switch (status) {
-        paidCash => 'Contant betaald',
-        paidCard => 'Pin betaald',
-        'betaald' => 'Betaald',
-        'concept' => 'Concept',
-        _ => status.isEmpty ? '' : status[0].toUpperCase() + status.substring(1),
-      };
+    paidCash => 'Contant betaald',
+    paidCard => 'Pin betaald',
+    'betaald' => 'Betaald',
+    'concept' => 'Concept',
+    _ => status.isEmpty ? '' : status[0].toUpperCase() + status.substring(1),
+  };
 
   /// What this document is called — used in titles, dialogs, the PDF and the
   /// shared filename.
   String get documentLabel => !isQuote
       ? 'Factuur'
       : isDamageReport
-          ? 'Schaderapport'
-          : 'Offerte';
+      ? 'Schaderapport'
+      : 'Offerte';
 
   /// Same, shortened for the tight badge on an invoice card, where
   /// "Schaderapport" runs past the row.
@@ -302,75 +302,80 @@ class Invoice {
       .trim();
 
   Map<String, dynamic> toMap() => {
-        'invoiceNumber': invoiceNumber,
-        'issueDate': issueDate.toIso8601String(),
-        'clientNaam': clientNaam,
-        'clientKenteken': clientKenteken,
-        'clientProductType': clientProductType,
-        'clientKmstand': clientKmstand,
-        'clientDatum': clientDatum,
-        'clientAdres': clientAdres,
-        'clientTelefoonnummer': clientTelefoonnummer,
-        'businessName': businessName,
-        'businessInvoicePrefix': businessInvoicePrefix,
-        'businessKvk': businessKvk,
-        'businessIban': businessIban,
-        'businessPhone': businessPhone,
-        'businessAddress': businessAddress,
-        'businessCity': businessCity,
-        'businessState': businessState,
-        'businessZip': businessZip,
-        'businessCountry': businessCountry,
-        'businessWebsite': businessWebsite,
-        'items': items.map((i) => i.toMap()).toList(),
-        'notes': notes,
-        'template': template,
-        'status': status,
-        'paidAt': paidAt?.toIso8601String(),
-        'taxRate': taxRate,
-        'currency': currency,
-        'createdAt': createdAt.toIso8601String(),
-        'isQuote': isQuote,
-        'isDamageReport': isDamageReport,
-      };
+    'invoiceNumber': invoiceNumber,
+    'issueDate': issueDate.toIso8601String(),
+    'clientNaam': clientNaam,
+    'clientKenteken': clientKenteken,
+    'clientProductType': clientProductType,
+    'clientKmstand': clientKmstand,
+    'clientDatum': clientDatum,
+    'clientAdres': clientAdres,
+    'clientTelefoonnummer': clientTelefoonnummer,
+    'businessName': businessName,
+    'businessInvoicePrefix': businessInvoicePrefix,
+    'businessKvk': businessKvk,
+    'businessIban': businessIban,
+    'businessPhone': businessPhone,
+    'businessAddress': businessAddress,
+    'businessCity': businessCity,
+    'businessState': businessState,
+    'businessZip': businessZip,
+    'businessCountry': businessCountry,
+    'businessWebsite': businessWebsite,
+    'items': items.map((i) => i.toMap()).toList(),
+    'notes': notes,
+    'template': template,
+    'status': status,
+    'paidAt': paidAt?.toIso8601String(),
+    'taxRate': taxRate,
+    'currency': currency,
+    'createdAt': createdAt.toIso8601String(),
+    'isQuote': isQuote,
+    'isDamageReport': isDamageReport,
+  };
 
   factory Invoice.fromMap(String id, Map<String, dynamic> map) => Invoice(
-        id: id,
-        invoiceNumber: map['invoiceNumber'] ?? '',
-        issueDate: DateTime.parse(map['issueDate'] ?? DateTime.now().toIso8601String()),
-        clientNaam: map['clientNaam'] ?? map['clientName'] ?? '',
-        clientKenteken: map['clientKenteken'] ?? '',
-        clientProductType: map['clientProductType'] ?? '',
-        clientKmstand: map['clientKmstand'] ?? '',
-        clientDatum: map['clientDatum'] ?? '',
-        clientAdres: map['clientAdres'] ?? map['clientAddress'] ?? '',
-        clientTelefoonnummer: map['clientTelefoonnummer'] ?? map['clientPhone'] ?? '',
-        businessName: map['businessName'] ?? '',
-        businessInvoicePrefix: map['businessInvoicePrefix'] ?? 'F',
-        businessKvk: map['businessKvk'] ?? map['businessEmail'] ?? '',
-        businessIban: map['businessIban'] ?? '',
-        businessPhone: map['businessPhone'] ?? '',
-        businessAddress: map['businessAddress'] ?? '',
-        businessCity: map['businessCity'] ?? '',
-        businessState: map['businessState'] ?? '',
-        businessZip: map['businessZip'] ?? '',
-        businessCountry: map['businessCountry'] ?? '',
-        businessWebsite: map['businessWebsite'] ?? '',
-        items: (map['items'] as List<dynamic>? ?? [])
-            .map((i) => InvoiceItem.fromMap(i as Map<String, dynamic>))
-            .toList(),
-        notes: map['notes'] ?? '',
-        template: map['template'] ?? 'classic',
-        status: map['status'] ?? 'concept',
-        paidAt: map['paidAt'] == null
-            ? null
-            : DateTime.tryParse(map['paidAt'] as String),
-        taxRate: (map['taxRate'] ?? 21.0).toDouble(),
-        currency: map['currency'] ?? '€',
-        createdAt: DateTime.parse(map['createdAt'] ?? DateTime.now().toIso8601String()),
-        isQuote: map['isQuote'] == true,
-        isDamageReport: map['isDamageReport'] == true,
-      );
+    id: id,
+    invoiceNumber: map['invoiceNumber'] ?? '',
+    issueDate: DateTime.parse(
+      map['issueDate'] ?? DateTime.now().toIso8601String(),
+    ),
+    clientNaam: map['clientNaam'] ?? map['clientName'] ?? '',
+    clientKenteken: map['clientKenteken'] ?? '',
+    clientProductType: map['clientProductType'] ?? '',
+    clientKmstand: map['clientKmstand'] ?? '',
+    clientDatum: map['clientDatum'] ?? '',
+    clientAdres: map['clientAdres'] ?? map['clientAddress'] ?? '',
+    clientTelefoonnummer:
+        map['clientTelefoonnummer'] ?? map['clientPhone'] ?? '',
+    businessName: map['businessName'] ?? '',
+    businessInvoicePrefix: map['businessInvoicePrefix'] ?? 'F',
+    businessKvk: map['businessKvk'] ?? map['businessEmail'] ?? '',
+    businessIban: map['businessIban'] ?? '',
+    businessPhone: map['businessPhone'] ?? '',
+    businessAddress: map['businessAddress'] ?? '',
+    businessCity: map['businessCity'] ?? '',
+    businessState: map['businessState'] ?? '',
+    businessZip: map['businessZip'] ?? '',
+    businessCountry: map['businessCountry'] ?? '',
+    businessWebsite: map['businessWebsite'] ?? '',
+    items: (map['items'] as List<dynamic>? ?? [])
+        .map((i) => InvoiceItem.fromMap(i as Map<String, dynamic>))
+        .toList(),
+    notes: map['notes'] ?? '',
+    template: map['template'] ?? 'classic',
+    status: map['status'] ?? 'concept',
+    paidAt: map['paidAt'] == null
+        ? null
+        : DateTime.tryParse(map['paidAt'] as String),
+    taxRate: (map['taxRate'] ?? 21.0).toDouble(),
+    currency: map['currency'] ?? '€',
+    createdAt: DateTime.parse(
+      map['createdAt'] ?? DateTime.now().toIso8601String(),
+    ),
+    isQuote: map['isQuote'] == true,
+    isDamageReport: map['isDamageReport'] == true,
+  );
 
   Invoice copyWith({
     String? invoiceNumber,
@@ -394,39 +399,37 @@ class Invoice {
     DateTime? createdAt,
     bool? isQuote,
     bool? isDamageReport,
-  }) =>
-      Invoice(
-        id: id,
-        invoiceNumber: invoiceNumber ?? this.invoiceNumber,
-        issueDate: issueDate ?? this.issueDate,
-        clientNaam: clientNaam ?? this.clientNaam,
-        clientKenteken: clientKenteken ?? this.clientKenteken,
-        clientProductType: clientProductType ?? this.clientProductType,
-        clientKmstand: clientKmstand ?? this.clientKmstand,
-        clientDatum: clientDatum ?? this.clientDatum,
-        clientAdres: clientAdres ?? this.clientAdres,
-        clientTelefoonnummer: clientTelefoonnummer ?? this.clientTelefoonnummer,
-        businessName: businessName,
-        businessInvoicePrefix:
-            businessInvoicePrefix ?? this.businessInvoicePrefix,
-        businessKvk: businessKvk,
-        businessIban: businessIban,
-        businessPhone: businessPhone,
-        businessAddress: businessAddress,
-        businessCity: businessCity,
-        businessState: businessState,
-        businessZip: businessZip,
-        businessCountry: businessCountry,
-        businessWebsite: businessWebsite,
-        items: items ?? this.items,
-        notes: notes ?? this.notes,
-        template: template ?? this.template,
-        status: status ?? this.status,
-        paidAt: clearPaidAt ? null : (paidAt ?? this.paidAt),
-        taxRate: taxRate ?? this.taxRate,
-        currency: currency ?? this.currency,
-        createdAt: createdAt ?? this.createdAt,
-        isQuote: isQuote ?? this.isQuote,
-        isDamageReport: isDamageReport ?? this.isDamageReport,
-      );
+  }) => Invoice(
+    id: id,
+    invoiceNumber: invoiceNumber ?? this.invoiceNumber,
+    issueDate: issueDate ?? this.issueDate,
+    clientNaam: clientNaam ?? this.clientNaam,
+    clientKenteken: clientKenteken ?? this.clientKenteken,
+    clientProductType: clientProductType ?? this.clientProductType,
+    clientKmstand: clientKmstand ?? this.clientKmstand,
+    clientDatum: clientDatum ?? this.clientDatum,
+    clientAdres: clientAdres ?? this.clientAdres,
+    clientTelefoonnummer: clientTelefoonnummer ?? this.clientTelefoonnummer,
+    businessName: businessName,
+    businessInvoicePrefix: businessInvoicePrefix ?? this.businessInvoicePrefix,
+    businessKvk: businessKvk,
+    businessIban: businessIban,
+    businessPhone: businessPhone,
+    businessAddress: businessAddress,
+    businessCity: businessCity,
+    businessState: businessState,
+    businessZip: businessZip,
+    businessCountry: businessCountry,
+    businessWebsite: businessWebsite,
+    items: items ?? this.items,
+    notes: notes ?? this.notes,
+    template: template ?? this.template,
+    status: status ?? this.status,
+    paidAt: clearPaidAt ? null : (paidAt ?? this.paidAt),
+    taxRate: taxRate ?? this.taxRate,
+    currency: currency ?? this.currency,
+    createdAt: createdAt ?? this.createdAt,
+    isQuote: isQuote ?? this.isQuote,
+    isDamageReport: isDamageReport ?? this.isDamageReport,
+  );
 }

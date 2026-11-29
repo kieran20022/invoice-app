@@ -6,25 +6,27 @@ import 'package:pdf/widgets.dart' as pw;
 void main() {
   test('reads the product lines out of a real PDF table', () async {
     final doc = pw.Document()
-      ..addPage(pw.Page(
-        build: (_) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Text('Onderdelenshop B.V.'),
-            pw.Text('Factuurnummer: 2026-1042'),
-            pw.SizedBox(height: 20),
-            pw.TableHelper.fromTextArray(
-              headers: ['Aantal', 'Omschrijving', 'Prijs', 'Totaal'],
-              data: [
-                ['2', 'Remblokken voor Bosch', 'EUR 24,95', 'EUR 49,90'],
-                ['4', 'Bougie NGK BKR6E', 'EUR 3,50', 'EUR 14,00'],
-              ],
-            ),
-            pw.SizedBox(height: 20),
-            pw.Text('Totaal incl. BTW: EUR 77,32'),
-          ],
+      ..addPage(
+        pw.Page(
+          build: (_) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text('Onderdelenshop B.V.'),
+              pw.Text('Factuurnummer: 2026-1042'),
+              pw.SizedBox(height: 20),
+              pw.TableHelper.fromTextArray(
+                headers: ['Aantal', 'Omschrijving', 'Prijs', 'Totaal'],
+                data: [
+                  ['2', 'Remblokken voor Bosch', 'EUR 24,95', 'EUR 49,90'],
+                  ['4', 'Bougie NGK BKR6E', 'EUR 3,50', 'EUR 14,00'],
+                ],
+              ),
+              pw.SizedBox(height: 20),
+              pw.Text('Totaal incl. BTW: EUR 77,32'),
+            ],
+          ),
         ),
-      ));
+      );
     final rows = pdfRows(await doc.save());
     final lines = parsePurchaseRows(rows);
     expect(lines.map((l) => (l.description, l.quantity)), [
@@ -63,8 +65,7 @@ void main() {
       expect(lines[1].codes, contains('BKR6E'));
     });
 
-    test('quantity found from unit price times total, anywhere on the row',
-        () {
+    test('quantity found from unit price times total, anywhere on the row', () {
       final lines = parsePurchaseRows([
         'Motorolie 5W30 5 liter\t3\t€ 32,50\t21%\t€ 97,50',
       ]);
@@ -89,13 +90,17 @@ void main() {
     });
 
     test('quantity printed with decimals', () {
-      final line =
-          parsePurchaseRows(['2,00\tOliefilter Mann\t8,25\t16,50']).single;
+      final line = parsePurchaseRows([
+        '2,00\tOliefilter Mann\t8,25\t16,50',
+      ]).single;
       expect(line.quantity, 2);
     });
 
     test('no quantity anywhere defaults to 1', () {
-      expect(parsePurchaseRows(['Accu Varta 60Ah\t€ 89,00']).single.quantity, 1);
+      expect(
+        parsePurchaseRows(['Accu Varta 60Ah\t€ 89,00']).single.quantity,
+        1,
+      );
     });
 
     test('description on the row above, article number below', () {

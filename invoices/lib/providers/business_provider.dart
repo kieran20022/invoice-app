@@ -25,10 +25,10 @@ class BusinessProvider extends ChangeNotifier {
   List<String> get subCategoryOrder => _businessInfo?.subCategoryOrder ?? [];
 
   ThemeMode get themeMode => switch (_businessInfo?.themeMode) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      };
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
 
   void setUserId(String? userId) {
     if (_userId == userId) return;
@@ -42,17 +42,19 @@ class BusinessProvider extends ChangeNotifier {
       return;
     }
 
-    _sub = _firestore.businessInfoStream(userId).listen(
-      (info) {
-        _businessInfo = info;
-        _isLoaded = true;
-        notifyListeners();
-      },
-      onError: (_) {
-        _isLoaded = true;
-        notifyListeners();
-      },
-    );
+    _sub = _firestore
+        .businessInfoStream(userId)
+        .listen(
+          (info) {
+            _businessInfo = info;
+            _isLoaded = true;
+            notifyListeners();
+          },
+          onError: (_) {
+            _isLoaded = true;
+            notifyListeners();
+          },
+        );
   }
 
   Future<void> saveBusinessInfo(BusinessInfo info) async {

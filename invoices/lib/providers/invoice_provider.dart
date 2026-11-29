@@ -53,19 +53,22 @@ class InvoiceProvider extends ChangeNotifier {
       return;
     }
 
-    _sub = _firestore.invoicesStream(userId).listen(
-      (invoices) {
-        _all = invoices;
-        _visible =
-            invoices.where((i) => i.status != workshopStatus).toList();
-        _isLoaded = true;
-        notifyListeners();
-      },
-      onError: (_) {
-        _isLoaded = true;
-        notifyListeners();
-      },
-    );
+    _sub = _firestore
+        .invoicesStream(userId)
+        .listen(
+          (invoices) {
+            _all = invoices;
+            _visible = invoices
+                .where((i) => i.status != workshopStatus)
+                .toList();
+            _isLoaded = true;
+            notifyListeners();
+          },
+          onError: (_) {
+            _isLoaded = true;
+            notifyListeners();
+          },
+        );
   }
 
   // ── Draft Management ───────────────────────────────────────────────────────
@@ -87,8 +90,9 @@ class InvoiceProvider extends ChangeNotifier {
       businessName: business.name,
       // The draft carries the prefix its own sequence uses, so numbering only
       // has to pick the right counter.
-      businessInvoicePrefix:
-          isQuote ? business.quotePrefix : business.invoicePrefix,
+      businessInvoicePrefix: isQuote
+          ? business.quotePrefix
+          : business.invoicePrefix,
       businessKvk: business.kvk,
       businessIban: business.iban,
       businessPhone: business.phone,
@@ -147,7 +151,8 @@ class InvoiceProvider extends ChangeNotifier {
   void removeDraftItem(String itemId) {
     if (_draft == null) return;
     _draft = _draft!.copyWith(
-        items: _draft!.items.where((i) => i.id != itemId).toList());
+      items: _draft!.items.where((i) => i.id != itemId).toList(),
+    );
     notifyListeners();
   }
 
@@ -177,22 +182,22 @@ class InvoiceProvider extends ChangeNotifier {
     double prijsExBtw = 0,
     String? productId,
     List<ItemPart> parts = const [],
-  }) =>
-      InvoiceItem(
-        id: _uuid.v4(),
-        omschrijving: omschrijving ?? '',
-        beschrijving: beschrijving,
-        aantal: aantal,
-        aantalTot: aantalTot,
-        prijsExBtw: prijsExBtw,
-        productId: productId,
-        parts: parts,
-      );
+  }) => InvoiceItem(
+    id: _uuid.v4(),
+    omschrijving: omschrijving ?? '',
+    beschrijving: beschrijving,
+    aantal: aantal,
+    aantalTot: aantalTot,
+    prijsExBtw: prijsExBtw,
+    productId: productId,
+    parts: parts,
+  );
 
   /// Saves the draft. [status] applies only to a newly created invoice — an
   /// existing one keeps the status it already carries.
   Future<Invoice> saveDraft({String status = 'concept'}) async {
-    if (_userId == null || _draft == null) throw Exception('Geen concept of gebruiker');
+    if (_userId == null || _draft == null)
+      throw Exception('Geen concept of gebruiker');
 
     if (_draft!.id.isNotEmpty) {
       await _firestore.saveInvoice(_userId!, _draft!);
@@ -210,8 +215,8 @@ class InvoiceProvider extends ChangeNotifier {
     final formattedNumber = status == workshopStatus
         ? ''
         : _draft!.isQuote
-            ? await _nextQuoteNumber(_draft!.businessInvoicePrefix)
-            : await _nextInvoiceNumber(_draft!.businessInvoicePrefix);
+        ? await _nextQuoteNumber(_draft!.businessInvoicePrefix)
+        : await _nextInvoiceNumber(_draft!.businessInvoicePrefix);
 
     final invoice = Invoice(
       id: '',
@@ -326,9 +331,9 @@ class InvoiceProvider extends ChangeNotifier {
     final number = sequenceOf(deleted.invoiceNumber);
     if (number == null) return; // A workshop invoice never took a number.
     List<int> numbersOf(Iterable<Invoice> list) => [
-          for (final i in list)
-            if (i.isQuote == deleted.isQuote) ?sequenceOf(i.invoiceNumber),
-        ];
+      for (final i in list)
+        if (i.isQuote == deleted.isQuote) ?sequenceOf(i.invoiceNumber),
+    ];
     await _firestore.rollBackCounter(
       _userId!,
       quote: deleted.isQuote,
@@ -350,7 +355,9 @@ class InvoiceProvider extends ChangeNotifier {
   /// not wait on its stock count to close an invoice.
   void _syncStock(String invoiceId) {
     if (_userId == null || invoiceId.isEmpty) return;
-    _firestore.syncInvoiceStock(_userId!, invoiceId).then(
+    _firestore
+        .syncInvoiceStock(_userId!, invoiceId)
+        .then(
           (_) {},
           onError: (Object e) =>
               debugPrint('Voorraad niet bijgewerkt ($invoiceId): $e'),

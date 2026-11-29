@@ -158,9 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openCreateInvoice({bool isQuote = false}) {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CreateInvoiceScreen(isQuote: isQuote),
-      ),
+      MaterialPageRoute(builder: (_) => CreateInvoiceScreen(isQuote: isQuote)),
     );
   }
 

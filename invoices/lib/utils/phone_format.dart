@@ -39,16 +39,14 @@ class PhonePairFormatter extends TextInputFormatter {
     final digitsBefore = caret < 0
         ? newValue.text.replaceAll(RegExp(r'[^0-9]'), '').length
         : newValue.text
-            .substring(0, caret.clamp(0, newValue.text.length))
-            .replaceAll(RegExp(r'[^0-9]'), '')
-            .length;
+              .substring(0, caret.clamp(0, newValue.text.length))
+              .replaceAll(RegExp(r'[^0-9]'), '')
+              .length;
 
     final offset = caretFor(digitsBefore, text.startsWith('+'));
     return TextEditingValue(
       text: text,
-      selection: TextSelection.collapsed(
-        offset: offset.clamp(0, text.length),
-      ),
+      selection: TextSelection.collapsed(offset: offset.clamp(0, text.length)),
     );
   }
 }

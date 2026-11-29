@@ -37,11 +37,11 @@ class _Entry {
   bool include;
 
   _Entry(this.line, this.ranked)
-      : quantity = line.quantity,
-        product = ranked.isNotEmpty && ranked.first.score >= matchThreshold
-            ? ranked.first.product
-            : null,
-        include = ranked.isNotEmpty && ranked.first.score >= matchThreshold;
+    : quantity = line.quantity,
+      product = ranked.isNotEmpty && ranked.first.score >= matchThreshold
+          ? ranked.first.product
+          : null,
+      include = ranked.isNotEmpty && ranked.first.score >= matchThreshold;
 
   double get score =>
       ranked.where((r) => r.product.id == product?.id).firstOrNull?.score ?? 0;
@@ -135,18 +135,21 @@ class _PurchaseImportScreenState extends State<PurchaseImportScreen> {
       }
     }
     try {
-      await context
-          .read<ProductProvider>()
-          .receiveDelivery(quantities, names);
+      await context.read<ProductProvider>().receiveDelivery(quantities, names);
       if (!mounted) return;
-      Navigator.pop(context, quantities.values.fold<double>(0, (a, b) => a + b));
+      Navigator.pop(
+        context,
+        quantities.values.fold<double>(0, (a, b) => a + b),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Bijboeken mislukt: $e'),
-        behavior: SnackBarBehavior.floating,
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Bijboeken mislukt: $e'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 }
@@ -170,10 +173,10 @@ class _LineCard extends StatelessWidget {
     final (label, color) = product == null
         ? ('Niet herkend', AppTheme.error)
         : score >= 1
-            ? ('Onthouden', AppTheme.cash)
-            : score >= 0.85
-                ? ('Zeker', AppTheme.cash)
-                : ('Controleren', const Color(0xFFF59E0B));
+        ? ('Onthouden', AppTheme.cash)
+        : score >= 0.85
+        ? ('Zeker', AppTheme.cash)
+        : ('Controleren', const Color(0xFFF59E0B));
 
     return Card(
       margin: EdgeInsets.zero,
@@ -213,8 +216,10 @@ class _LineCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: color.withAlpha(30),
                     borderRadius: BorderRadius.circular(10),
@@ -329,8 +334,10 @@ class _LineCard extends StatelessWidget {
             controller: ctrl,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onTap: () => ctrl.selection =
-                TextSelection(baseOffset: 0, extentOffset: ctrl.text.length),
+            onTap: () => ctrl.selection = TextSelection(
+              baseOffset: 0,
+              extentOffset: ctrl.text.length,
+            ),
             onSubmitted: (_) => submit(),
             decoration: const InputDecoration(labelText: 'Aantal'),
           ),
@@ -380,8 +387,10 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text(
                 widget.entry.line.description,
-                style:
-                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
                 textAlign: TextAlign.center,
               ),
             ),

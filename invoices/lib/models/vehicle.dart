@@ -4,8 +4,7 @@ enum PlateColor {
   yellow,
   blue;
 
-  static PlateColor fromName(Object? name) =>
-      name == blue.name ? blue : yellow;
+  static PlateColor fromName(Object? name) => name == blue.name ? blue : yellow;
 
   String get label => this == blue ? 'Blauw' : 'Geel';
 }
@@ -52,28 +51,27 @@ class Vehicle {
   });
 
   Map<String, dynamic> toMap() => {
-        'phone': phone,
-        'name': name,
-        'plate': plate,
-        'plateColor': plateColor.name,
-        'kmstand': kmstand,
-        'invoiceId': invoiceId,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'phone': phone,
+    'name': name,
+    'plate': plate,
+    'plateColor': plateColor.name,
+    'kmstand': kmstand,
+    'invoiceId': invoiceId,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory Vehicle.fromMap(String id, Map<String, dynamic> map) => Vehicle(
-        id: id,
-        phone: map['phone'] ?? '',
-        // 'ownerName' is what the name was stored under before the phone
-        // number became the primary field.
-        name: map['name'] ?? map['ownerName'] ?? '',
-        plate: map['plate'] ?? '',
-        plateColor: PlateColor.fromName(map['plateColor']),
-        kmstand: map['kmstand'] ?? '',
-        invoiceId: map['invoiceId'] ?? '',
-        createdAt:
-            DateTime.tryParse(map['createdAt'] ?? '') ?? DateTime.now(),
-      );
+    id: id,
+    phone: map['phone'] ?? '',
+    // 'ownerName' is what the name was stored under before the phone
+    // number became the primary field.
+    name: map['name'] ?? map['ownerName'] ?? '',
+    plate: map['plate'] ?? '',
+    plateColor: PlateColor.fromName(map['plateColor']),
+    kmstand: map['kmstand'] ?? '',
+    invoiceId: map['invoiceId'] ?? '',
+    createdAt: DateTime.tryParse(map['createdAt'] ?? '') ?? DateTime.now(),
+  );
 
   Vehicle copyWith({
     String? phone,
@@ -82,15 +80,14 @@ class Vehicle {
     PlateColor? plateColor,
     String? kmstand,
     String? invoiceId,
-  }) =>
-      Vehicle(
-        id: id,
-        phone: phone ?? this.phone,
-        name: name ?? this.name,
-        plate: plate ?? this.plate,
-        plateColor: plateColor ?? this.plateColor,
-        kmstand: kmstand ?? this.kmstand,
-        invoiceId: invoiceId ?? this.invoiceId,
-        createdAt: createdAt,
-      );
+  }) => Vehicle(
+    id: id,
+    phone: phone ?? this.phone,
+    name: name ?? this.name,
+    plate: plate ?? this.plate,
+    plateColor: plateColor ?? this.plateColor,
+    kmstand: kmstand ?? this.kmstand,
+    invoiceId: invoiceId ?? this.invoiceId,
+    createdAt: createdAt,
+  );
 }

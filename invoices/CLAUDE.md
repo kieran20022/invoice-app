@@ -80,7 +80,17 @@ Clean and professional, Material 3. Primary colour: `#2563EB` (blue).
   that cannot hold together — Concept / Betaald / Offertes, and Kenteken /
   Product — replace each other, so Kenteken + Concept, long-press Betaald →
   Kenteken + Betaald (`InvoiceFilters`, `lib/utils/invoice_filters.dart`,
-  covered by `test/invoice_filters_test.dart`). A sort
+  covered by `test/invoice_filters_test.dart`). The tune button beside the
+  search field opens "Uitgebreid filteren" (`advanced_filter_sheet.dart`),
+  which narrows what the search and chips list: months of the issue date,
+  an amount range incl. BTW (a ranged quote matches when its span reaches
+  it), betaalwijze (Contant / Pin / Open, plus "Betaald (oud)" when legacy
+  invoices exist; quotes are passed over), klant, text in the lines ("olie")
+  and BTW-tarief. Its button counts what the filter keeps, and the tune button's
+  badge counts the parts that are set (`AdvancedInvoiceFilter`, covered by
+  `test/advanced_filter_test.dart`). While anything narrows the list, a red
+  "Wissen" chip leads the pill row and clears chips, extended filter and
+  search in one tap. A sort
   button beside the search field orders by number (high-low, the default) or
   amount.
 - Invoice numbers auto-generated (e.g. `INV-0001`). Starting number configurable in Settings.
@@ -142,6 +152,7 @@ lib/
     invoices/create_invoice_screen.dart
     invoices/invoice_preview_screen.dart
     invoices/invoice_history_screen.dart
+    invoices/advanced_filter_sheet.dart    Extended filter (months, amount, klant, ...)
     vehicles/vehicles_screen.dart
     inventory/inventory_screen.dart
     inventory/purchase_import_screen.dart   Review a supplier invoice before booking it
@@ -522,6 +533,23 @@ the paid line split in two), a Contant and a Pin card under Analyse showing
 what came in each way, and their own rows in the status breakdown. Invoices
 carrying the older `'betaald'` state count towards the paid total but towards
 neither method, and get their own breakdown row only when there are any.
+
+A "Kenteken / Product" section splits the same invoices by what they were
+for: a Kenteken card (invoices with a `clientKenteken`) and a Product card
+(a `clientProductType` and no kenteken — an invoice with both counts as a
+vehicle, as the card, PDF and email lead with the kenteken), each with its
+total and count. Invoices with neither get an "Overig" line under the cards,
+shown only when there are any.
+
+Tapping a stat goes back to the Facturen tab listing the invoices behind it:
+the stats screen pops with an `InvoiceListFilter` (chips, extended filter,
+search) that `InvoiceHistoryScreen._openStats` applies, always carrying the
+selected months. Totaal / Aantal → just the months; Betaald and the Betaald %
+card → the Betaald chip; Openstaand → betaalwijze Open; Contant / Pin (cards
+and status rows) → that betaalwijze; Concept → the Concept chip; Kenteken /
+Product → their chip; Grootste factuur → its number in the search; a top
+klant → that klant. Gemiddeld and BTW afdracht stand for no set of invoices
+and are not tappable.
 
 Covered by `test/invoice_status_test.dart`.
 

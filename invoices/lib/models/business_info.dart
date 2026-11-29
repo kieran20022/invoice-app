@@ -65,7 +65,13 @@ class BusinessInfo {
       '{bedrijfsnaam}';
 
   String get formattedAddress {
-    final parts = [address, city, state, zip, country].where((s) => s.isNotEmpty).toList();
+    final parts = [
+      address,
+      city,
+      state,
+      zip,
+      country,
+    ].where((s) => s.isNotEmpty).toList();
     return parts.join(', ');
   }
 
@@ -73,32 +79,33 @@ class BusinessInfo {
       '$invoicePrefix-${number.toString().padLeft(4, '0')}';
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'address': address,
-        'city': city,
-        'state': state,
-        'zip': zip,
-        'country': country,
-        'phone': phone,
-        'kvk': kvk,
-        'iban': iban,
-        'website': website,
-        'logoBase64': logoBase64,
-        'nextInvoiceNumber': nextInvoiceNumber,
-        'nextQuoteNumber': nextQuoteNumber,
-        'currency': currency,
-        'defaultTaxRate': defaultTaxRate,
-        'invoicePrefix': invoicePrefix,
-        'quotePrefix': quotePrefix,
-        'defaultNotes': defaultNotes,
-        'emailTemplate': emailTemplate,
-        'favoriteCategories': favoriteCategories,
-        'categoryOrder': categoryOrder,
-        'subCategoryOrder': subCategoryOrder,
-        'themeMode': themeMode,
-      };
+    'name': name,
+    'address': address,
+    'city': city,
+    'state': state,
+    'zip': zip,
+    'country': country,
+    'phone': phone,
+    'kvk': kvk,
+    'iban': iban,
+    'website': website,
+    'logoBase64': logoBase64,
+    'nextInvoiceNumber': nextInvoiceNumber,
+    'nextQuoteNumber': nextQuoteNumber,
+    'currency': currency,
+    'defaultTaxRate': defaultTaxRate,
+    'invoicePrefix': invoicePrefix,
+    'quotePrefix': quotePrefix,
+    'defaultNotes': defaultNotes,
+    'emailTemplate': emailTemplate,
+    'favoriteCategories': favoriteCategories,
+    'categoryOrder': categoryOrder,
+    'subCategoryOrder': subCategoryOrder,
+    'themeMode': themeMode,
+  };
 
-  factory BusinessInfo.fromMap(String id, Map<String, dynamic> map) => BusinessInfo(
+  factory BusinessInfo.fromMap(String id, Map<String, dynamic> map) =>
+      BusinessInfo(
         id: id,
         name: map['name'] ?? '',
         address: map['address'] ?? '',
@@ -150,31 +157,30 @@ class BusinessInfo {
     List<String>? categoryOrder,
     List<String>? subCategoryOrder,
     String? themeMode,
-  }) =>
-      BusinessInfo(
-        id: id,
-        name: name ?? this.name,
-        address: address ?? this.address,
-        city: city ?? this.city,
-        state: state ?? this.state,
-        zip: zip ?? this.zip,
-        country: country ?? this.country,
-        phone: phone ?? this.phone,
-        kvk: kvk ?? this.kvk,
-        iban: iban ?? this.iban,
-        website: website ?? this.website,
-        logoBase64: clearLogo ? null : (logoBase64 ?? this.logoBase64),
-        nextInvoiceNumber: nextInvoiceNumber ?? this.nextInvoiceNumber,
-        nextQuoteNumber: nextQuoteNumber ?? this.nextQuoteNumber,
-        currency: currency ?? this.currency,
-        defaultTaxRate: defaultTaxRate ?? this.defaultTaxRate,
-        invoicePrefix: invoicePrefix ?? this.invoicePrefix,
-        quotePrefix: quotePrefix ?? this.quotePrefix,
-        defaultNotes: defaultNotes ?? this.defaultNotes,
-        emailTemplate: emailTemplate ?? this.emailTemplate,
-        favoriteCategories: favoriteCategories ?? this.favoriteCategories,
-        categoryOrder: categoryOrder ?? this.categoryOrder,
-        subCategoryOrder: subCategoryOrder ?? this.subCategoryOrder,
-        themeMode: themeMode ?? this.themeMode,
-      );
+  }) => BusinessInfo(
+    id: id,
+    name: name ?? this.name,
+    address: address ?? this.address,
+    city: city ?? this.city,
+    state: state ?? this.state,
+    zip: zip ?? this.zip,
+    country: country ?? this.country,
+    phone: phone ?? this.phone,
+    kvk: kvk ?? this.kvk,
+    iban: iban ?? this.iban,
+    website: website ?? this.website,
+    logoBase64: clearLogo ? null : (logoBase64 ?? this.logoBase64),
+    nextInvoiceNumber: nextInvoiceNumber ?? this.nextInvoiceNumber,
+    nextQuoteNumber: nextQuoteNumber ?? this.nextQuoteNumber,
+    currency: currency ?? this.currency,
+    defaultTaxRate: defaultTaxRate ?? this.defaultTaxRate,
+    invoicePrefix: invoicePrefix ?? this.invoicePrefix,
+    quotePrefix: quotePrefix ?? this.quotePrefix,
+    defaultNotes: defaultNotes ?? this.defaultNotes,
+    emailTemplate: emailTemplate ?? this.emailTemplate,
+    favoriteCategories: favoriteCategories ?? this.favoriteCategories,
+    categoryOrder: categoryOrder ?? this.categoryOrder,
+    subCategoryOrder: subCategoryOrder ?? this.subCategoryOrder,
+    themeMode: themeMode ?? this.themeMode,
+  );
 }

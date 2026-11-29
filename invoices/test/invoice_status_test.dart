@@ -2,15 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:invoices/models/invoice.dart';
 
 Invoice _invoice(String status) => Invoice(
-      id: '1',
-      invoiceNumber: 'F-0001',
-      issueDate: DateTime(2026, 1, 1),
-      clientNaam: 'Jan',
-      businessName: 'Garage',
-      items: const [],
-      status: status,
-      createdAt: DateTime(2026, 1, 1),
-    );
+  id: '1',
+  invoiceNumber: 'F-0001',
+  issueDate: DateTime(2026, 1, 1),
+  clientNaam: 'Jan',
+  businessName: 'Garage',
+  items: const [],
+  status: status,
+  createdAt: DateTime(2026, 1, 1),
+);
 
 void main() {
   test('both payment methods count as paid', () {

@@ -49,8 +49,17 @@ class PurchaseLine {
 List<String> pdfRows(Uint8List bytes) {
   final document = PdfDocument(inputBytes: bytes);
   try {
-    final words = <({int page, double left, double right, double top,
-        double bottom, String text})>[];
+    final words =
+        <
+          ({
+            int page,
+            double left,
+            double right,
+            double top,
+            double bottom,
+            String text,
+          })
+        >[];
     for (final line in PdfTextExtractor(document).extractTextLines()) {
       for (final w in line.wordCollection) {
         final text = w.text.trim();
@@ -73,21 +82,26 @@ List<String> pdfRows(Uint8List bytes) {
 
     // Cluster into rows: a word belongs to the row when its middle lies
     // within half a line height of the row's.
-    final rows = <List<({double left, double right, double height,
-        String text})>>[];
+    final rows =
+        <List<({double left, double right, double height, String text})>>[];
     int? rowPage;
     double rowMid = 0;
     for (final w in words) {
       final mid = (w.top + w.bottom) / 2;
       final height = (w.bottom - w.top).abs().clamp(1.0, 1000.0);
-      if (rows.isEmpty || w.page != rowPage || (mid - rowMid).abs() >
-          height / 2) {
+      if (rows.isEmpty ||
+          w.page != rowPage ||
+          (mid - rowMid).abs() > height / 2) {
         rows.add([]);
         rowPage = w.page;
         rowMid = mid;
       }
-      rows.last.add(
-          (left: w.left, right: w.right, height: height, text: w.text));
+      rows.last.add((
+        left: w.left,
+        right: w.right,
+        height: height,
+        text: w.text,
+      ));
     }
 
     return [
@@ -115,31 +129,94 @@ List<String> pdfRows(Uint8List bytes) {
 /// Words that mark a row as bookkeeping (totals, shipping, payment, the
 /// invoice's own details) rather than something delivered.
 const _skipWords = {
-  'totaal', 'subtotaal', 'total', 'subtotal', 'totaalbedrag', 'eindtotaal',
-  'btw', 'vat', 'tax', 'belasting', 'verzendkosten', 'verzending',
-  'verzenden', 'shipping', 'bezorgkosten', 'bezorging', 'levering',
-  'leveringskosten', 'transportkosten', 'handlingkosten', 'administratiekosten',
-  'korting', 'discount', 'kortingscode', 'voucher', 'cadeaubon',
-  'iban', 'bic', 'kvk', 'betaald', 'betaling', 'betaalwijze', 'payment',
-  'factuurnummer', 'factuurdatum', 'ordernummer', 'bestelnummer',
-  'klantnummer', 'orderdatum', 'besteldatum', 'vervaldatum', 'invoice',
-  'saldo', 'openstaand', 'te', 'statiegeld', 'rembours',
+  'totaal',
+  'subtotaal',
+  'total',
+  'subtotal',
+  'totaalbedrag',
+  'eindtotaal',
+  'btw',
+  'vat',
+  'tax',
+  'belasting',
+  'verzendkosten',
+  'verzending',
+  'verzenden',
+  'shipping',
+  'bezorgkosten',
+  'bezorging',
+  'levering',
+  'leveringskosten',
+  'transportkosten',
+  'handlingkosten',
+  'administratiekosten',
+  'korting',
+  'discount',
+  'kortingscode',
+  'voucher',
+  'cadeaubon',
+  'iban',
+  'bic',
+  'kvk',
+  'betaald',
+  'betaling',
+  'betaalwijze',
+  'payment',
+  'factuurnummer',
+  'factuurdatum',
+  'ordernummer',
+  'bestelnummer',
+  'klantnummer',
+  'orderdatum',
+  'besteldatum',
+  'vervaldatum',
+  'invoice',
+  'saldo',
+  'openstaand',
+  'te',
+  'statiegeld',
+  'rembours',
 };
 
 /// Words that only say "pieces" — after a number they make it the quantity.
 const _unitWords = {
-  'x', '×', 'st', 'st.', 'stk', 'stk.', 'stuk', 'stuks', 'pcs', 'pc', 'pce',
-  'piece', 'pieces', 'stück', 'ea',
+  'x',
+  '×',
+  'st',
+  'st.',
+  'stk',
+  'stk.',
+  'stuk',
+  'stuks',
+  'pcs',
+  'pc',
+  'pce',
+  'piece',
+  'pieces',
+  'stück',
+  'ea',
 };
 
-const _quantityLabels = {'aantal', 'aantal:', 'aant', 'aant.', 'qty', 'qty:',
-    'quantity', 'quantity:', 'hoeveelheid'};
+const _quantityLabels = {
+  'aantal',
+  'aantal:',
+  'aant',
+  'aant.',
+  'qty',
+  'qty:',
+  'quantity',
+  'quantity:',
+  'hoeveelheid',
+};
 
-final _moneyPattern = RegExp(r'^-?\d{1,3}(?:[.,]\d{3})*[.,]\d{2}$|^-?\d+[.,]\d{2}$');
+final _moneyPattern = RegExp(
+  r'^-?\d{1,3}(?:[.,]\d{3})*[.,]\d{2}$|^-?\d+[.,]\d{2}$',
+);
 final _intPattern = RegExp(r'^\d+$');
 final _gluedQuantity = RegExp(
-    r'^(\d+)(?:x|×|st|st\.|stk|stuks?|pcs)$|^[x×](\d+)$',
-    caseSensitive: false);
+  r'^(\d+)(?:x|×|st|st\.|stk|stuks?|pcs)$|^[x×](\d+)$',
+  caseSensitive: false,
+);
 final _letter = RegExp(r'[a-zA-ZÀ-ÿ]');
 final _digit = RegExp(r'\d');
 
@@ -185,8 +262,14 @@ List<_Token> _tokenize(String row) {
       } else if (_intPattern.hasMatch(raw)) {
         tokens.add(_Token(raw, c, _Kind.integer, double.parse(raw)));
       } else if (glued != null) {
-        tokens.add(_Token(raw, c, _Kind.quantity,
-            double.parse(glued.group(1) ?? glued.group(2)!)));
+        tokens.add(
+          _Token(
+            raw,
+            c,
+            _Kind.quantity,
+            double.parse(glued.group(1) ?? glued.group(2)!),
+          ),
+        );
       } else if (_unitWords.contains(lower)) {
         tokens.add(_Token(raw, c, _Kind.unit));
       } else {
@@ -225,17 +308,35 @@ List<_Token> _tokenize(String row) {
 /// punctuation turned into spaces.
 List<String> supplierWords(String text) {
   const accents = {
-    'à': 'a', 'á': 'a', 'â': 'a', 'ä': 'a', 'ã': 'a', 'å': 'a',
-    'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e',
-    'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i',
-    'ò': 'o', 'ó': 'o', 'ô': 'o', 'ö': 'o', 'õ': 'o',
-    'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ç': 'c', 'ñ': 'n', 'ß': 'ss',
+    'à': 'a',
+    'á': 'a',
+    'â': 'a',
+    'ä': 'a',
+    'ã': 'a',
+    'å': 'a',
+    'è': 'e',
+    'é': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'ì': 'i',
+    'í': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ò': 'o',
+    'ó': 'o',
+    'ô': 'o',
+    'ö': 'o',
+    'õ': 'o',
+    'ù': 'u',
+    'ú': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
+    'ß': 'ss',
   };
   final lower = text.toLowerCase().split('').map((c) => accents[c] ?? c).join();
-  return lower
-      .split(RegExp(r'[^a-z0-9]+'))
-      .where((w) => w.isNotEmpty)
-      .toList();
+  return lower.split(RegExp(r'[^a-z0-9]+')).where((w) => w.isNotEmpty).toList();
 }
 
 /// The form a description is remembered in on [Product.supplierNames].
@@ -275,13 +376,15 @@ List<PurchaseLine> parsePurchaseRows(List<String> rows) {
         textAbove = description;
         if (lines.isNotEmpty && codes.isNotEmpty) {
           final last = lines.removeLast();
-          lines.add(PurchaseLine(
-            text: last.text,
-            description: last.description,
-            quantity: last.quantity,
-            unitPrice: last.unitPrice,
-            codes: {...last.codes, ...codes}.toList(),
-          ));
+          lines.add(
+            PurchaseLine(
+              text: last.text,
+              description: last.description,
+              quantity: last.quantity,
+              unitPrice: last.unitPrice,
+              codes: {...last.codes, ...codes}.toList(),
+            ),
+          );
         }
       }
       continue;
@@ -294,16 +397,18 @@ List<PurchaseLine> parsePurchaseRows(List<String> rows) {
     textAbove = null;
 
     final (quantity, unitPrice, used) = _quantityOf(tokens, money);
-    lines.add(PurchaseLine(
-      text: row.replaceAll('\t', '  '),
-      description: description,
-      quantity: quantity,
-      unitPrice: unitPrice,
-      codes: [
-        for (final c in codes)
-          if (used == null || c != used.text) c,
-      ],
-    ));
+    lines.add(
+      PurchaseLine(
+        text: row.replaceAll('\t', '  '),
+        description: description,
+        quantity: quantity,
+        unitPrice: unitPrice,
+        codes: [
+          for (final c in codes)
+            if (used == null || c != used.text) c,
+        ],
+      ),
+    );
   }
   return lines;
 }
@@ -311,14 +416,21 @@ List<PurchaseLine> parsePurchaseRows(List<String> rows) {
 /// The quantity on a row: one it spells out ("2x", "2 stuks", "Aantal 2");
 /// else a whole number that times one amount gives another (the unit price
 /// and the line total); else a number leading the row; else 1.
-(double, double?, _Token?) _quantityOf(List<_Token> tokens, List<_Token> money) {
+(double, double?, _Token?) _quantityOf(
+  List<_Token> tokens,
+  List<_Token> money,
+) {
   final marked = tokens.where((t) => t.kind == _Kind.quantity).firstOrNull;
   final candidates = [
     ?marked,
     ...tokens.where((t) => t.kind == _Kind.integer && t.value! <= 9999),
     // Some shops print the quantity with decimals: "2,00".
-    ...money.where((t) => t.value! >= 1 && t.value! <= 999 &&
-        t.value! == t.value!.roundToDouble()),
+    ...money.where(
+      (t) =>
+          t.value! >= 1 &&
+          t.value! <= 999 &&
+          t.value! == t.value!.roundToDouble(),
+    ),
   ];
 
   for (final q in candidates) {
@@ -347,17 +459,42 @@ List<PurchaseLine> parsePurchaseRows(List<String> rows) {
 
 /// Words too common to say anything about which product is meant.
 const _stopWords = {
-  'de', 'het', 'een', 'en', 'van', 'voor', 'met', 'in', 'op', 'of', 'aan',
-  'the', 'a', 'an', 'and', 'for', 'with', 'to', 'x', 'st', 'stuk',
-  'stuks', 'per', 'incl', 'excl', 'inclusief', 'exclusief',
+  'de',
+  'het',
+  'een',
+  'en',
+  'van',
+  'voor',
+  'met',
+  'in',
+  'op',
+  'of',
+  'aan',
+  'the',
+  'a',
+  'an',
+  'and',
+  'for',
+  'with',
+  'to',
+  'x',
+  'st',
+  'stuk',
+  'stuks',
+  'per',
+  'incl',
+  'excl',
+  'inclusief',
+  'exclusief',
 };
 
 List<String> _keywords(String text) =>
     supplierWords(text).where((w) => !_stopWords.contains(w)).toList();
 
 double _dice(String a, String b) {
-  Set<String> grams(String s) =>
-      {for (var i = 0; i < s.length - 1; i++) s.substring(i, i + 2)};
+  Set<String> grams(String s) => {
+    for (var i = 0; i < s.length - 1; i++) s.substring(i, i + 2),
+  };
   final ga = grams(a), gb = grams(b);
   if (ga.isEmpty || gb.isEmpty) return 0;
   return 2 * ga.intersection(gb).length / (ga.length + gb.length);
@@ -410,12 +547,14 @@ double matchScore(PurchaseLine line, Product product) {
   final lineWords = _keywords(line.description);
   final nameWords = _keywords(product.name);
   final allWords = _keywords('${product.name} ${product.description}');
-  var score = 0.65 * _coverage(nameWords, lineWords) +
+  var score =
+      0.65 * _coverage(nameWords, lineWords) +
       0.35 * _coverage(lineWords, allWords);
 
   for (final alias in product.supplierNames) {
     final aliasWords = _keywords(alias);
-    final s = 0.5 * _coverage(aliasWords, lineWords) +
+    final s =
+        0.5 * _coverage(aliasWords, lineWords) +
         0.5 * _coverage(lineWords, aliasWords);
     if (s * 0.97 > score) score = s * 0.97;
   }

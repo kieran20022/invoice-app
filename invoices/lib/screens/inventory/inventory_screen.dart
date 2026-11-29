@@ -80,12 +80,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
             child: !products.isLoaded || !inventory.isLoaded
                 ? const Center(child: CircularProgressIndicator())
                 : _showReserved
-                    ? _ReservedList(
-                        holds: inventory.holds,
-                        products: products.products,
-                        isCancelled: isCancelled,
-                      )
-                    : _StockList(products: stock, inventory: inventory),
+                ? _ReservedList(
+                    holds: inventory.holds,
+                    products: products.products,
+                    isCancelled: isCancelled,
+                  )
+                : _StockList(products: stock, inventory: inventory),
           ),
         ],
       ),
@@ -132,10 +132,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      behavior: SnackBarBehavior.floating,
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
   }
 
   /// Asks for a supplier's invoice (PDF), reads its product lines and opens
@@ -146,14 +145,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
       _snack('Voeg eerst producten toe aan de voorraad.');
       return;
     }
-    final file = await openFile(acceptedTypeGroups: const [
-      XTypeGroup(
-        label: 'PDF',
-        extensions: ['pdf'],
-        mimeTypes: ['application/pdf'],
-        uniformTypeIdentifiers: ['com.adobe.pdf'],
-      ),
-    ]);
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'PDF',
+          extensions: ['pdf'],
+          mimeTypes: ['application/pdf'],
+          uniformTypeIdentifiers: ['com.adobe.pdf'],
+        ),
+      ],
+    );
     if (file == null || !mounted) return;
 
     setState(() => _importing = true);
@@ -171,8 +172,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
     if (!mounted) return;
     setState(() => _importing = false);
     if (lines.isEmpty) {
-      _snack('Geen productregels gevonden in deze PDF. Een gescande factuur '
-          '(een foto) bevat geen tekst om te lezen.');
+      _snack(
+        'Geen productregels gevonden in deze PDF. Een gescande factuur '
+        '(een foto) bevat geen tekst om te lezen.',
+      );
       return;
     }
 
@@ -263,7 +266,8 @@ class _StockListState extends State<_StockList> {
       return const _Empty(
         icon: Icons.warehouse_outlined,
         title: 'Nog niets in de voorraad',
-        message: 'Voeg producten toe die je op voorraad hebt. Komen ze op een '
+        message:
+            'Voeg producten toe die je op voorraad hebt. Komen ze op een '
             'factuur, dan gaan ze vanzelf van de voorraad af. Arbeid en '
             'andere diensten laat je er gewoon buiten.',
       );
@@ -271,11 +275,14 @@ class _StockListState extends State<_StockList> {
 
     final business = context.watch<BusinessProvider>();
     final subOrder = business.subCategoryOrder;
-    final present =
-        _products.map((p) => p.category).where((c) => c.isNotEmpty).toSet();
+    final present = _products
+        .map((p) => p.category)
+        .where((c) => c.isNotEmpty)
+        .toSet();
     final categories = business.categoryOrder.where(present.contains).toList()
-      ..addAll(present.difference(business.categoryOrder.toSet()).toList()
-        ..sort());
+      ..addAll(
+        present.difference(business.categoryOrder.toSet()).toList()..sort(),
+      );
 
     return Column(
       children: [
@@ -288,8 +295,8 @@ class _StockListState extends State<_StockList> {
               ...(_query.isNotEmpty
                   ? _searchSlivers(categories, subOrder)
                   : categories.isEmpty
-                      ? [_rowSliver(_uncategorized)]
-                      : _accordionSlivers(categories, subOrder)),
+                  ? [_rowSliver(_uncategorized)]
+                  : _accordionSlivers(categories, subOrder)),
               // Room for the buttons floating over the list.
               const SliverToBoxAdapter(child: SizedBox(height: 96)),
             ],
@@ -335,7 +342,10 @@ class _StockListState extends State<_StockList> {
     );
   }
 
-  List<Widget> _accordionSlivers(List<String> categories, List<String> subOrder) {
+  List<Widget> _accordionSlivers(
+    List<String> categories,
+    List<String> subOrder,
+  ) {
     final uncategorized = _uncategorized;
     return [
       for (final cat in categories) ...[
@@ -375,16 +385,17 @@ class _StockListState extends State<_StockList> {
       final products = sub.isEmpty ? loose : productsIn(_products, cat, sub);
       if (products.isEmpty) continue;
       final key = subCategoryKey(cat, sub);
-      slivers.add(SliverToBoxAdapter(
-        child: SubCategoryHeader(
-          label: sub.isEmpty ? 'Overig' : toTitleCase(sub),
-          count: products.length,
-          isExpanded: _expandedSub == key,
-          onTap: () => setState(
-            () => _expandedSub = _expandedSub == key ? null : key,
+      slivers.add(
+        SliverToBoxAdapter(
+          child: SubCategoryHeader(
+            label: sub.isEmpty ? 'Overig' : toTitleCase(sub),
+            count: products.length,
+            isExpanded: _expandedSub == key,
+            onTap: () =>
+                setState(() => _expandedSub = _expandedSub == key ? null : key),
           ),
         ),
-      ));
+      );
       if (_expandedSub == key) slivers.add(_rowSliver(products));
     }
     return slivers;
@@ -425,16 +436,18 @@ class _StockListState extends State<_StockList> {
     addGroup('Overig', _uncategorized.where(matches).toList());
 
     if (slivers.isEmpty) {
-      slivers.add(SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(
-            'Geen resultaten voor "${_searchCtrl.text.trim()}".',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppTheme.onSurfaceVariant(context)),
+      slivers.add(
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              'Geen resultaten voor "${_searchCtrl.text.trim()}".',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.onSurfaceVariant(context)),
+            ),
           ),
         ),
-      ));
+      );
     }
     return slivers;
   }
@@ -467,12 +480,10 @@ class _StockRow extends StatelessWidget {
     final color = stock < 0
         ? AppTheme.error
         : stock == 0
-            ? const Color(0xFFF59E0B)
-            : AppTheme.onSurface(context);
+        ? const Color(0xFFF59E0B)
+        : AppTheme.onSurface(context);
     // The category is the header the row sits under, so it is not repeated.
-    final details = [
-      if (reserved > 0) '${formatStock(reserved)} gereserveerd',
-    ];
+    final details = [if (reserved > 0) '${formatStock(reserved)} gereserveerd'];
 
     return Card(
       margin: EdgeInsets.zero,
@@ -597,8 +608,9 @@ class _CountDialog extends StatefulWidget {
 }
 
 class _CountDialogState extends State<_CountDialog> {
-  late final TextEditingController _ctrl =
-      TextEditingController(text: formatStock(widget.product.stock));
+  late final TextEditingController _ctrl = TextEditingController(
+    text: formatStock(widget.product.stock),
+  );
   String? _error;
 
   @override
@@ -627,8 +639,10 @@ class _CountDialogState extends State<_CountDialog> {
           decimal: true,
           signed: true,
         ),
-        onTap: () => _ctrl.selection =
-            TextSelection(baseOffset: 0, extentOffset: _ctrl.text.length),
+        onTap: () => _ctrl.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _ctrl.text.length,
+        ),
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(
           labelText: 'Op voorraad',
@@ -666,13 +680,15 @@ class _ReservedList extends StatelessWidget {
       return const _Empty(
         icon: Icons.hourglass_empty,
         title: 'Niets gereserveerd',
-        message: 'Onderdelen op een concept- of werkplaatsfactuur staan hier '
+        message:
+            'Onderdelen op een concept- of werkplaatsfactuur staan hier '
             'tot de factuur betaald is. Wordt de factuur verwijderd, dan '
             'gaan ze vanzelf terug in de voorraad.',
       );
     }
     // Cancelled invoices first: those are the ones asking for something.
-    final sorted = [...holds]..sort((a, b) {
+    final sorted = [...holds]
+      ..sort((a, b) {
         final ca = isCancelled(a) ? 0 : 1;
         final cb = isCancelled(b) ? 0 : 1;
         return ca != cb ? ca - cb : b.updatedAt.compareTo(a.updatedAt);
@@ -709,9 +725,10 @@ class _HoldCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const warn = Color(0xFFF59E0B);
-    final who = [hold.clientNaam, hold.clientKenteken]
-        .where((s) => s.isNotEmpty)
-        .join(' · ');
+    final who = [
+      hold.clientNaam,
+      hold.clientKenteken,
+    ].where((s) => s.isNotEmpty).join(' · ');
 
     return Card(
       margin: EdgeInsets.zero,
@@ -751,8 +768,10 @@ class _HoldCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: (cancelled ? warn : AppTheme.primary).withAlpha(26),
                     borderRadius: BorderRadius.circular(20),
@@ -787,7 +806,8 @@ class _HoldCard extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _run(
                         context,
-                        (inv) => inv.restock(hold.invoiceId, productIds: [e.key]),
+                        (inv) =>
+                            inv.restock(hold.invoiceId, productIds: [e.key]),
                         '${_nameOf(e.key)} terug in voorraad',
                       ),
                     )
@@ -860,7 +880,11 @@ class _HoldCard extends StatelessWidget {
       ),
     );
     if (ok == true && context.mounted) {
-      await _run(context, (inv) => inv.writeOff(hold.invoiceId), 'Afgeschreven');
+      await _run(
+        context,
+        (inv) => inv.writeOff(hold.invoiceId),
+        'Afgeschreven',
+      );
     }
   }
 
@@ -935,9 +959,9 @@ class _TrackProductsScreenState extends State<_TrackProductsScreen> {
   }
 
   void _selectGroup(List<Product> group, bool select) => setState(() {
-        final ids = group.map((p) => p.id);
-        select ? _selected.addAll(ids) : _selected.removeAll(ids);
-      });
+    final ids = group.map((p) => p.id);
+    select ? _selected.addAll(ids) : _selected.removeAll(ids);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -950,7 +974,9 @@ class _TrackProductsScreenState extends State<_TrackProductsScreen> {
                 ? null
                 : () => Navigator.pop(context, _selected.toList()),
             child: Text(
-              _selected.isEmpty ? 'Toevoegen' : 'Toevoegen (${_selected.length})',
+              _selected.isEmpty
+                  ? 'Toevoegen'
+                  : 'Toevoegen (${_selected.length})',
             ),
           ),
         ],
@@ -964,8 +990,7 @@ class _TrackProductsScreenState extends State<_TrackProductsScreen> {
                 hintText: 'Zoeken…',
                 prefixIcon: Icon(Icons.search),
               ),
-              onChanged: (v) =>
-                  setState(() => _query = v.trim().toLowerCase()),
+              onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
             ),
           ),
           const Divider(height: 1),
@@ -974,8 +999,8 @@ class _TrackProductsScreenState extends State<_TrackProductsScreen> {
               slivers: _query.isNotEmpty
                   ? _searchSlivers()
                   : _categories.isEmpty
-                      ? [_productSliver(_uncategorized)]
-                      : _accordionSlivers(),
+                  ? [_productSliver(_uncategorized)]
+                  : _accordionSlivers(),
             ),
           ),
         ],
@@ -1026,22 +1051,24 @@ class _TrackProductsScreenState extends State<_TrackProductsScreen> {
 
     final slivers = <Widget>[];
     for (final sub in [...subs, '']) {
-      final products =
-          sub.isEmpty ? loose : productsIn(widget.products, cat, sub);
+      final products = sub.isEmpty
+          ? loose
+          : productsIn(widget.products, cat, sub);
       if (products.isEmpty) continue;
       final key = subCategoryKey(cat, sub);
-      slivers.add(SliverToBoxAdapter(
-        child: SubCategoryHeader(
-          label: sub.isEmpty ? 'Overig' : toTitleCase(sub),
-          count: products.length,
-          isExpanded: _expandedSub == key,
-          onTap: () => setState(
-            () => _expandedSub = _expandedSub == key ? null : key,
+      slivers.add(
+        SliverToBoxAdapter(
+          child: SubCategoryHeader(
+            label: sub.isEmpty ? 'Overig' : toTitleCase(sub),
+            count: products.length,
+            isExpanded: _expandedSub == key,
+            onTap: () =>
+                setState(() => _expandedSub = _expandedSub == key ? null : key),
+            selected: _stateOf(products),
+            onSelect: (v) => _selectGroup(products, v),
           ),
-          selected: _stateOf(products),
-          onSelect: (v) => _selectGroup(products, v),
         ),
-      ));
+      );
       if (_expandedSub == key) {
         slivers.add(_productSliver(products, indent: 20));
       }
@@ -1085,46 +1112,46 @@ class _TrackProductsScreenState extends State<_TrackProductsScreen> {
     addGroup('Overig', _uncategorized.where(matches).toList());
 
     if (slivers.isEmpty) {
-      slivers.add(SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(
-          child: Text(
-            'Geen resultaten voor "$_query".',
-            style: TextStyle(color: AppTheme.onSurfaceVariant(context)),
+      slivers.add(
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Text(
+              'Geen resultaten voor "$_query".',
+              style: TextStyle(color: AppTheme.onSurfaceVariant(context)),
+            ),
           ),
         ),
-      ));
+      );
     }
     return slivers;
   }
 
   Widget _productSliver(List<Product> products, {double indent = 4}) {
     return SliverList(
-      delegate: SliverChildBuilderDelegate(
-        (_, i) {
-          final p = products[i];
-          return CheckboxListTile(
-            value: _selected.contains(p.id),
-            onChanged: (v) => setState(() =>
-                v == true ? _selected.add(p.id) : _selected.remove(p.id)),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.only(left: indent, right: 16),
-            visualDensity: VisualDensity.compact,
-            title: Text(
-              p.name,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: p.description.isEmpty
-                ? null
-                : Text(
-                    p.description,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-          );
-        },
-        childCount: products.length,
-      ),
+      delegate: SliverChildBuilderDelegate((_, i) {
+        final p = products[i];
+        return CheckboxListTile(
+          value: _selected.contains(p.id),
+          onChanged: (v) => setState(
+            () => v == true ? _selected.add(p.id) : _selected.remove(p.id),
+          ),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.only(left: indent, right: 16),
+          visualDensity: VisualDensity.compact,
+          title: Text(
+            p.name,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: p.description.isEmpty
+              ? null
+              : Text(
+                  p.description,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+        );
+      }, childCount: products.length),
     );
   }
 }

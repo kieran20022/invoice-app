@@ -64,17 +64,19 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Widget _withDismiss(Widget child) => Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: (_) => _searchFocusNode.unfocus(),
-        child: child,
-      );
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (_) => _searchFocusNode.unfocus(),
+    child: child,
+  );
 
   void _syncOrder(List<Product> products) {
     final business = context.read<BusinessProvider>();
     _subOrder = business.subCategoryOrder;
     final savedOrder = business.categoryOrder;
-    final allCats =
-        products.map((p) => p.category).where((c) => c.isNotEmpty).toSet();
+    final allCats = products
+        .map((p) => p.category)
+        .where((c) => c.isNotEmpty)
+        .toSet();
     final ordered = savedOrder.where(allCats.contains).toList();
     final remaining = (allCats.difference(ordered.toSet()).toList()..sort());
     ordered.addAll(remaining);
@@ -121,8 +123,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
         ));
       }
     }
-    final matchedUncat =
-        _uncategorized(allProducts).where((p) => _matchesText(p, q)).toList();
+    final matchedUncat = _uncategorized(
+      allProducts,
+    ).where((p) => _matchesText(p, q)).toList();
     if (matchedUncat.isNotEmpty) {
       results.add((label: 'Overig', products: matchedUncat));
     }
@@ -134,10 +137,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   /// The products as the prijslijst lists them: in the tab's own order, one
   /// section per (category, sub-category). [only] limits it to those ids.
   List<({String category, String subCategory, List<Product> products})>
-      _priceListSections(
-    List<Product> allProducts, {
-    Set<String>? only,
-  }) {
+  _priceListSections(List<Product> allProducts, {Set<String>? only}) {
     List<Product> pick(List<Product> list) =>
         (only == null ? list : list.where((p) => only.contains(p.id)).toList())
           ..sort(compareProducts);
@@ -186,11 +186,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
     setState(() => _busy = true);
     try {
-      final bytes = utf8.encode(PriceListService.buildCsv(
-        sections: sections,
-        taxRate: info?.defaultTaxRate ?? 21.0,
-        currency: info?.currency ?? '€',
-      ));
+      final bytes = utf8.encode(
+        PriceListService.buildCsv(
+          sections: sections,
+          taxRate: info?.defaultTaxRate ?? 21.0,
+          currency: info?.currency ?? '€',
+        ),
+      );
       if (share) {
         await EmailService.shareFile(
           bytes: bytes,
@@ -212,9 +214,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            share ? 'Delen mislukt: $e' : 'Downloaden mislukt: $e',
-          ),
+          content: Text(share ? 'Delen mislukt: $e' : 'Downloaden mislukt: $e'),
           backgroundColor: AppTheme.error,
         ),
       );
@@ -224,38 +224,38 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Widget _priceListMenu() => PopupMenuButton<bool>(
-        icon: const Icon(Icons.more_vert),
-        tooltip: 'Prijslijst',
-        enabled: !_busy,
-        onSelected: (share) => _exportPriceList(share: share),
-        itemBuilder: (_) => const [
-          PopupMenuItem(
-            value: true,
-            child: ListTile(
-              leading: Icon(Icons.share_outlined),
-              title: Text('Prijslijst delen'),
-              contentPadding: EdgeInsets.zero,
-            ),
-          ),
-          PopupMenuItem(
-            value: false,
-            child: ListTile(
-              leading: Icon(Icons.download_outlined),
-              title: Text('Prijslijst downloaden'),
-              contentPadding: EdgeInsets.zero,
-            ),
-          ),
-        ],
-      );
+    icon: const Icon(Icons.more_vert),
+    tooltip: 'Prijslijst',
+    enabled: !_busy,
+    onSelected: (share) => _exportPriceList(share: share),
+    itemBuilder: (_) => const [
+      PopupMenuItem(
+        value: true,
+        child: ListTile(
+          leading: Icon(Icons.share_outlined),
+          title: Text('Prijslijst delen'),
+          contentPadding: EdgeInsets.zero,
+        ),
+      ),
+      PopupMenuItem(
+        value: false,
+        child: ListTile(
+          leading: Icon(Icons.download_outlined),
+          title: Text('Prijslijst downloaden'),
+          contentPadding: EdgeInsets.zero,
+        ),
+      ),
+    ],
+  );
 
   // ── Selection mode ────────────────────────────────────────────────────────
 
   bool get _isSelecting => _selectionCategory != null;
 
   void _exitSelection() => setState(() {
-        _selectionCategory = null;
-        _selected.clear();
-      });
+    _selectionCategory = null;
+    _selected.clear();
+  });
 
   /// Long-press starts a selection scoped to the product's category, since a
   /// sub-category only exists inside one.
@@ -290,8 +290,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
     final cat = _selectionCategory;
     if (cat == null || _selected.isEmpty) return;
     final ids = _selected.toList();
-    final anyFiled =
-        allProducts.any((p) => _selected.contains(p.id) && p.subCategory.isNotEmpty);
+    final anyFiled = allProducts.any(
+      (p) => _selected.contains(p.id) && p.subCategory.isNotEmpty,
+    );
 
     final result = await showDialog<String>(
       context: context,
@@ -426,9 +427,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
         title: 'Sub-categorie hernoemen',
         label: 'Naam sub-categorie',
         initial: sub,
-        existing: orderedSubCategoriesIn(all, cat, _subOrder)
-            .where((s) => s != sub)
-            .toList(),
+        existing: orderedSubCategoriesIn(
+          all,
+          cat,
+          _subOrder,
+        ).where((s) => s != sub).toList(),
       ),
     );
     if (name == null || !mounted) return;
@@ -461,16 +464,16 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Widget _buildRow(Product p, double taxRate) => _ProductRow(
-        product: p,
-        taxRate: taxRate,
-        selecting: _isSelecting,
-        selected: _selected.contains(p.id),
-        selectable: !_isSelecting || p.category == _selectionCategory,
-        onSelectToggle: () => _toggleSelected(p),
-        onLongPress: () => _startSelection(p),
-        onEdit: () => _showForm(context, p),
-        onDelete: () => _confirmDelete(context, p),
-      );
+    product: p,
+    taxRate: taxRate,
+    selecting: _isSelecting,
+    selected: _selected.contains(p.id),
+    selectable: !_isSelecting || p.category == _selectionCategory,
+    onSelectToggle: () => _toggleSelected(p),
+    onLongPress: () => _startSelection(p),
+    onEdit: () => _showForm(context, p),
+    onDelete: () => _confirmDelete(context, p),
+  );
 
   /// Slivers for the contents of an open category: its sub-category headers
   /// (each its own accordion) followed by the products filed directly under it.
@@ -495,12 +498,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
             label: sub.isEmpty ? 'Overig' : _toTitleCase(sub),
             count: products.length,
             isExpanded: _expandedSub == key,
-            onTap: () => setState(
-              () => _expandedSub = _expandedSub == key ? null : key,
-            ),
+            onTap: () =>
+                setState(() => _expandedSub = _expandedSub == key ? null : key),
             // "Overig" is not a real sub-category, so it has no name to change.
-            onRename:
-                sub.isEmpty ? null : () => _renameSubCategory(cat, sub),
+            onRename: sub.isEmpty ? null : () => _renameSubCategory(cat, sub),
           ),
         ),
       );
@@ -628,9 +629,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         context.watch<BusinessProvider>().businessInfo?.defaultTaxRate ?? 21.0;
 
     if (allProducts.isEmpty) {
-      return Scaffold(
-        body: _EmptyState(onAdd: () => _showForm(context, null)),
-      );
+      return Scaffold(body: _EmptyState(onAdd: () => _showForm(context, null)));
     }
 
     _syncOrder(allProducts);
@@ -712,8 +711,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 ListView.builder(
                   padding: const EdgeInsets.only(bottom: 80),
                   itemCount: uncategorized.length,
-                  itemBuilder: (ctx, i) =>
-                      _buildRow(uncategorized[i], taxRate),
+                  itemBuilder: (ctx, i) => _buildRow(uncategorized[i], taxRate),
                 ),
               ),
             ),
@@ -738,7 +736,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
             ),
           const Divider(height: 1),
           Expanded(
-            child: _withDismiss(CustomScrollView(
+            child: _withDismiss(
+              CustomScrollView(
                 slivers: [
                   for (final cat in _orderedCategories) ...[
                     SliverToBoxAdapter(
@@ -747,8 +746,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         count: _productsFor(allProducts, cat).length,
                         isExpanded: _expandedCategory == cat,
                         onTap: () => setState(() {
-                          _expandedCategory =
-                              _expandedCategory == cat ? null : cat;
+                          _expandedCategory = _expandedCategory == cat
+                              ? null
+                              : cat;
                           _expandedSub = null;
                         }),
                         onRename: () => _renameCategory(cat),
@@ -764,8 +764,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         count: uncategorized.length,
                         isExpanded: _expandedCategory == '',
                         onTap: () => setState(() {
-                          _expandedCategory =
-                              _expandedCategory == '' ? null : '';
+                          _expandedCategory = _expandedCategory == ''
+                              ? null
+                              : '';
                           _expandedSub = null;
                         }),
                       ),
@@ -775,7 +776,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   ],
                   const SliverToBoxAdapter(child: SizedBox(height: 80)),
                 ],
-              )),
+              ),
+            ),
           ),
         ],
       ),
@@ -790,10 +792,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     : null,
                 // Only prefill the sub-category if it belongs to the open one.
                 initialSubCategory:
-                    _expandedSub != null && _expandedCategory != null &&
-                            _expandedSub!.startsWith('$_expandedCategory::')
-                        ? _expandedSub!.split('::').last
-                        : null,
+                    _expandedSub != null &&
+                        _expandedCategory != null &&
+                        _expandedSub!.startsWith('$_expandedCategory::')
+                    ? _expandedSub!.split('::').last
+                    : null,
               ),
             ),
     );
@@ -1087,10 +1090,7 @@ class _SubCategoryDialogState extends State<_SubCategoryDialog> {
           Text(
             '${widget.count} product${widget.count == 1 ? '' : 'en'} uit '
             '"${_toTitleCase(widget.category)}".',
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppTheme.textSecondary,
-            ),
+            style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -1138,8 +1138,9 @@ class _SubCategoryDialogState extends State<_SubCategoryDialog> {
           child: const Text('Annuleren'),
         ),
         TextButton(
-          onPressed:
-              _value.isEmpty ? null : () => Navigator.pop(context, _value),
+          onPressed: _value.isEmpty
+              ? null
+              : () => Navigator.pop(context, _value),
           child: const Text('Opslaan'),
         ),
       ],
@@ -1228,8 +1229,9 @@ class _ProductFormState extends State<_ProductForm> {
     _selectedCategory = raw.isEmpty ? null : raw;
     final rawSub =
         widget.product?.subCategory ?? widget.initialSubCategory ?? '';
-    _selectedSubCategory =
-        rawSub.isEmpty || _selectedCategory == null ? null : rawSub;
+    _selectedSubCategory = rawSub.isEmpty || _selectedCategory == null
+        ? null
+        : rawSub;
 
     final excl = widget.product?.price;
     // Full stored precision, so re-saving an untouched price writes back the
@@ -1314,11 +1316,14 @@ class _ProductFormState extends State<_ProductForm> {
       id: widget.product?.id ?? const Uuid().v4(),
       name: _name.text.trim(),
       description: _description.text.trim(),
-      price: _preciseExclFromIncl ??
+      price:
+          _preciseExclFromIncl ??
           roundPrice(parseDecimalInput(_priceExcl.text) ?? 0),
       unit: _unit.text.trim().isEmpty ? 'stuk' : _unit.text.trim(),
       category: _selectedCategory ?? '',
-      subCategory: _selectedCategory == null ? '' : (_selectedSubCategory ?? ''),
+      subCategory: _selectedCategory == null
+          ? ''
+          : (_selectedSubCategory ?? ''),
       // Keep the manual position when editing; new products go last.
       sortOrder: widget.product?.sortOrder ?? Product.unordered,
       trackStock: _trackStock,
@@ -1343,10 +1348,11 @@ class _ProductFormState extends State<_ProductForm> {
     final productProvider = context.watch<ProductProvider>();
     final categories = productProvider.categories;
     // A product can be made of Voorraad products, never of itself.
-    final candidates = productProvider.products
-        .where((p) => p.trackStock && p.id != widget.product?.id)
-        .toList()
-      ..sort(compareProducts);
+    final candidates =
+        productProvider.products
+            .where((p) => p.trackStock && p.id != widget.product?.id)
+            .toList()
+          ..sort(compareProducts);
     final componentNames = [
       for (final id in _components)
         ...candidates.where((p) => p.id == id).map((p) => p.name),
@@ -1507,7 +1513,8 @@ class _ProductFormState extends State<_ProductForm> {
                   decimal: true,
                   signed: true,
                 ),
-                validator: (v) => v != null &&
+                validator: (v) =>
+                    v != null &&
                         v.trim().isNotEmpty &&
                         parseDecimalInput(v) == null
                     ? 'Ongeldig'
@@ -1520,7 +1527,7 @@ class _ProductFormState extends State<_ProductForm> {
               subtitle: Text(
                 componentNames.isEmpty
                     ? 'Kies voorraadproducten waaruit dit kan bestaan, '
-                        'zoals olie en bougies voor onderhoud'
+                          'zoals olie en bougies voor onderhoud'
                     : componentNames.join(', '),
                 style: const TextStyle(fontSize: 12),
               ),

@@ -34,17 +34,19 @@ class InventoryProvider extends ChangeNotifier {
       return;
     }
 
-    _sub = _firestore.openHoldsStream(userId).listen(
-      (holds) {
-        _holds = holds..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-        _isLoaded = true;
-        notifyListeners();
-      },
-      onError: (_) {
-        _isLoaded = true;
-        notifyListeners();
-      },
-    );
+    _sub = _firestore
+        .openHoldsStream(userId)
+        .listen(
+          (holds) {
+            _holds = holds..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+            _isLoaded = true;
+            notifyListeners();
+          },
+          onError: (_) {
+            _isLoaded = true;
+            notifyListeners();
+          },
+        );
   }
 
   /// Puts a deleted invoice's parts back on the shelf ([productIds] null:
@@ -60,7 +62,10 @@ class InventoryProvider extends ChangeNotifier {
   }
 
   /// Drops a deleted invoice's parts without restocking them.
-  Future<void> writeOff(String invoiceId, {Iterable<String>? productIds}) async {
+  Future<void> writeOff(
+    String invoiceId, {
+    Iterable<String>? productIds,
+  }) async {
     if (_userId == null) return;
     await _firestore.releaseHold(
       _userId!,

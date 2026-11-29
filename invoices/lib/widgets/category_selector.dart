@@ -41,10 +41,10 @@ class CategorySelectorField extends StatelessWidget {
     required this.categories,
     required this.onChanged,
     this.enabled = true,
-  })  : label = 'Sub-categorie (optioneel)',
-        title = 'Sub-categorie',
-        noneLabel = 'Geen sub-categorie',
-        hintText = 'Zoeken of nieuwe sub-categorie...';
+  }) : label = 'Sub-categorie (optioneel)',
+       title = 'Sub-categorie',
+       noneLabel = 'Geen sub-categorie',
+       hintText = 'Zoeken of nieuwe sub-categorie...';
 
   @override
   Widget build(BuildContext context) {

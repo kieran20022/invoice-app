@@ -5,13 +5,9 @@ import 'package:invoices/services/price_list_service.dart';
 void main() {
   String build(
     List<({String category, String subCategory, List<Product> products})>
-        sections,
+    sections,
   ) =>
-      PriceListService.buildCsv(
-        sections: sections,
-        taxRate: 21,
-        currency: '€',
-      );
+      PriceListService.buildCsv(sections: sections, taxRate: 21, currency: '€');
 
   test('one header row, then one row per product with both prices', () {
     final csv = build([
@@ -28,16 +24,13 @@ void main() {
         products: const [Product(id: '2', name: 'Olie', price: 5)],
       ),
     ]);
-    expect(
-      csv.split('\r\n'),
-      [
-        'Categorie,Subcategorie,Product,Omschrijving,Eenheid,'
-            'Prijs excl. BTW (EUR),BTW %,Prijs incl. BTW (EUR)',
-        'Banden,Winter,Winterband,,stuk,10.00,21,12.10',
-        ',,Olie,,item,5.00,21,6.05',
-        '',
-      ],
-    );
+    expect(csv.split('\r\n'), [
+      'Categorie,Subcategorie,Product,Omschrijving,Eenheid,'
+          'Prijs excl. BTW (EUR),BTW %,Prijs incl. BTW (EUR)',
+      'Banden,Winter,Winterband,,stuk,10.00,21,12.10',
+      ',,Olie,,item,5.00,21,6.05',
+      '',
+    ]);
   });
 
   test('commas, quotes and line breaks are quoted', () {

@@ -40,17 +40,19 @@ class ProductProvider extends ChangeNotifier {
       return;
     }
 
-    _sub = _firestore.productsStream(userId).listen(
-      (products) {
-        _products = products..sort(compareProducts);
-        _isLoaded = true;
-        notifyListeners();
-      },
-      onError: (_) {
-        _isLoaded = true;
-        notifyListeners();
-      },
-    );
+    _sub = _firestore
+        .productsStream(userId)
+        .listen(
+          (products) {
+            _products = products..sort(compareProducts);
+            _isLoaded = true;
+            notifyListeners();
+          },
+          onError: (_) {
+            _isLoaded = true;
+            notifyListeners();
+          },
+        );
   }
 
   Future<void> saveProduct(Product product) async {
@@ -65,14 +67,20 @@ class ProductProvider extends ChangeNotifier {
     final positions = <String, int>{
       for (var i = 0; i < ordered.length; i++) ordered[i].id: i,
     };
-    _products = _products
-        .map((p) => positions.containsKey(p.id)
-            ? p.copyWith(sortOrder: positions[p.id])
-            : p)
-        .toList()
-      ..sort(compareProducts);
+    _products =
+        _products
+            .map(
+              (p) => positions.containsKey(p.id)
+                  ? p.copyWith(sortOrder: positions[p.id])
+                  : p,
+            )
+            .toList()
+          ..sort(compareProducts);
     notifyListeners();
-    await _firestore.saveProductOrder(_userId!, ordered.map((p) => p.id).toList());
+    await _firestore.saveProductOrder(
+      _userId!,
+      ordered.map((p) => p.id).toList(),
+    );
   }
 
   /// Files [productIds] under [subCategory] (empty string clears it). Applied
@@ -83,10 +91,14 @@ class ProductProvider extends ChangeNotifier {
   ) async {
     if (_userId == null || productIds.isEmpty) return;
     final ids = productIds.toSet();
-    _products = _products
-        .map((p) => ids.contains(p.id) ? p.copyWith(subCategory: subCategory) : p)
-        .toList()
-      ..sort(compareProducts);
+    _products =
+        _products
+            .map(
+              (p) =>
+                  ids.contains(p.id) ? p.copyWith(subCategory: subCategory) : p,
+            )
+            .toList()
+          ..sort(compareProducts);
     notifyListeners();
     await _firestore.saveProductSubCategory(_userId!, productIds, subCategory);
   }
@@ -100,10 +112,11 @@ class ProductProvider extends ChangeNotifier {
         .map((p) => p.id)
         .toList();
     if (ids.isEmpty) return;
-    _products = _products
-        .map((p) => p.category == from ? p.copyWith(category: to) : p)
-        .toList()
-      ..sort(compareProducts);
+    _products =
+        _products
+            .map((p) => p.category == from ? p.copyWith(category: to) : p)
+            .toList()
+          ..sort(compareProducts);
     notifyListeners();
     await _firestore.saveProductCategory(_userId!, ids, to);
   }

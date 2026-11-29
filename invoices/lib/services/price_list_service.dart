@@ -22,18 +22,17 @@ class PriceListService {
   ];
 
   static String buildCsv({
-    required List<({String category, String subCategory, List<Product> products})>
-        sections,
+    required List<
+      ({String category, String subCategory, List<Product> products})
+    >
+    sections,
     required double taxRate,
     required String currency,
   }) {
     final code = _currencyCode(currency);
     final rate = _number(taxRate);
     final rows = <List<String>>[
-      [
-        for (final h in _header)
-          h.startsWith('Prijs') ? '$h ($code)' : h,
-      ],
+      [for (final h in _header) h.startsWith('Prijs') ? '$h ($code)' : h],
       for (final s in sections)
         for (final p in s.products)
           [
@@ -52,17 +51,16 @@ class PriceListService {
 
   /// ISO code for the symbols the app offers; anything else is kept as typed.
   static String _currencyCode(String symbol) => switch (symbol.trim()) {
-        '€' => 'EUR',
-        r'$' => 'USD',
-        '£' => 'GBP',
-        final other => other,
-      };
+    '€' => 'EUR',
+    r'$' => 'USD',
+    '£' => 'GBP',
+    final other => other,
+  };
 
   /// 21 → "21", 9.5 → "9.5".
   static String _number(double v) =>
       v == v.truncateToDouble() ? v.toInt().toString() : v.toString();
 
-  static String _field(String s) => s.contains(RegExp('[",\r\n]'))
-      ? '"${s.replaceAll('"', '""')}"'
-      : s;
+  static String _field(String s) =>
+      s.contains(RegExp('[",\r\n]')) ? '"${s.replaceAll('"', '""')}"' : s;
 }

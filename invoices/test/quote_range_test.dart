@@ -16,20 +16,19 @@ Invoice _invoice({
   required List<InvoiceItem> items,
   bool isQuote = false,
   bool damage = false,
-}) =>
-    Invoice(
-      id: '1',
-      invoiceNumber: 'OFF-0001',
-      issueDate: DateTime(2026, 1, 1),
-      clientNaam: 'Jan',
-      clientKenteken: 'AB-12-CD',
-      businessName: 'Garage',
-      items: items,
-      taxRate: 21,
-      createdAt: DateTime(2026, 1, 1),
-      isQuote: isQuote,
-      isDamageReport: damage,
-    );
+}) => Invoice(
+  id: '1',
+  invoiceNumber: 'OFF-0001',
+  issueDate: DateTime(2026, 1, 1),
+  clientNaam: 'Jan',
+  clientKenteken: 'AB-12-CD',
+  businessName: 'Garage',
+  items: items,
+  taxRate: 21,
+  createdAt: DateTime(2026, 1, 1),
+  isQuote: isQuote,
+  isDamageReport: damage,
+);
 
 void main() {
   group('item quantity ranges', () {
