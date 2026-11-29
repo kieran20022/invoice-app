@@ -72,8 +72,15 @@ Clean and professional, Material 3. Primary colour: `#2563EB` (blue).
 - Bottom navigation: Invoices | Vehicles | Products | Voorraad | Settings
 - 4-step Stepper for invoice creation — user can tap back to any previous step.
 - Invoice history shows running totals (total, paid, unpaid) and overdue highlighting.
-- Facturen tab filter chips: Facturen | Concept | Betaald | Offertes — the
-  first lists the invoices, quotes only appear under their own chip. A sort
+- Facturen tab filter chips: Facturen | Concept | Betaald | Kenteken |
+  Product | Offertes — the first lists the invoices, quotes only appear under
+  their own chip. Kenteken lists invoices with a `clientKenteken`, Product
+  those with a `clientProductType`. A tap picks one chip; a long-press adds
+  it to the picked ones (Kenteken + Concept) or takes it off again. Chips
+  that cannot hold together — Concept / Betaald / Offertes, and Kenteken /
+  Product — replace each other, so Kenteken + Concept, long-press Betaald →
+  Kenteken + Betaald (`InvoiceFilters`, `lib/utils/invoice_filters.dart`,
+  covered by `test/invoice_filters_test.dart`). A sort
   button beside the search field orders by number (high-low, the default) or
   amount.
 - Invoice numbers auto-generated (e.g. `INV-0001`). Starting number configurable in Settings.

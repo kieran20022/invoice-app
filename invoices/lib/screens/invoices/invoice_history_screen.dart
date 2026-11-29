@@ -10,6 +10,7 @@ import '../../widgets/restock_snack.dart';
 import '../../services/download_service.dart';
 import '../../services/email_service.dart';
 import '../../services/pdf_service.dart';
+import '../../utils/invoice_filters.dart';
 import '../../utils/price.dart';
 import 'movable_invoice_card.dart';
 import 'invoice_preview_screen.dart';
@@ -51,7 +52,8 @@ class InvoiceHistoryScreen extends StatefulWidget {
 }
 
 class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
-  String _filter = 'facturen';
+  /// The picked filter chips; empty is the plain "Facturen" list.
+  Set<String> _filters = {};
   String _search = '';
   _Sort _sort = _Sort.numberDesc;
 
@@ -240,8 +242,9 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
     try {
       final messenger = ScaffoldMessenger.of(context);
       final overlay = Overlay.of(context, rootOverlay: true);
-      final restocks =
-          await Future.wait(invoices.map((i) => provider.deleteInvoice(i.id)));
+      final restocks = await Future.wait(
+        invoices.map((i) => provider.deleteInvoice(i.id)),
+      );
       final restocked = mergeRestocked(restocks);
       if (!mounted) return;
       _exitSelection();
@@ -250,8 +253,9 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
         messenger,
         restocked,
         onUndo: () => provider.undoRestock(restocked),
-        prefix:
-            count == 1 ? '1 document verwijderd' : '$count documenten verwijderd',
+        prefix: count == 1
+            ? '1 document verwijderd'
+            : '$count documenten verwijderd',
       );
     } catch (e) {
       if (mounted) _snack('Verwijderen mislukt: $e', error: true);
@@ -321,17 +325,7 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
     final facturen = provider.invoices.where((i) => !i.isQuote).toList();
 
     final invoices = provider.invoices.where((inv) {
-      if (_filter == 'offerte') {
-        if (!inv.isQuote) return false;
-      } else if (_filter == 'facturen') {
-        // "Facturen" is every invoice; quotes live under their own chip.
-        if (inv.isQuote) return false;
-      } else if (_filter == 'betaald') {
-        // Both paid states — contant and pin — belong under "Betaald".
-        if (inv.isQuote || !inv.isPaid) return false;
-      } else {
-        if (inv.isQuote || inv.status != _filter) return false;
-      }
+      if (!InvoiceFilters.matches(inv, _filters)) return false;
       if (_search.isNotEmpty) {
         final q = _search.toLowerCase();
         return inv.invoiceNumber.toLowerCase().contains(q) ||
@@ -428,28 +422,66 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
                       child: Row(
                         children: [
                           _FilterChip(
-                            'facturen',
-                            'Facturen',
-                            _filter,
-                            () => setState(() => _filter = 'facturen'),
+                            label: 'Facturen',
+                            selected: _filters.isEmpty,
+                            onTap: () => setState(() => _filters = {}),
+                            onLongPress: () => setState(() => _filters = {}),
                           ),
                           _FilterChip(
-                            'concept',
-                            'Concept',
-                            _filter,
-                            () => setState(() => _filter = 'concept'),
+                            label: 'Concept',
+                            selected: _filters.contains('concept'),
+                            onTap: () => setState(() => _filters = {'concept'}),
+                            onLongPress: () => setState(
+                              () => _filters = InvoiceFilters.toggle(
+                                _filters,
+                                'concept',
+                              ),
+                            ),
                           ),
                           _FilterChip(
-                            'betaald',
-                            'Betaald',
-                            _filter,
-                            () => setState(() => _filter = 'betaald'),
+                            label: 'Betaald',
+                            selected: _filters.contains('betaald'),
+                            onTap: () => setState(() => _filters = {'betaald'}),
+                            onLongPress: () => setState(
+                              () => _filters = InvoiceFilters.toggle(
+                                _filters,
+                                'betaald',
+                              ),
+                            ),
                           ),
                           _FilterChip(
-                            'offerte',
-                            'Offertes',
-                            _filter,
-                            () => setState(() => _filter = 'offerte'),
+                            label: 'Kenteken',
+                            selected: _filters.contains('kenteken'),
+                            onTap: () =>
+                                setState(() => _filters = {'kenteken'}),
+                            onLongPress: () => setState(
+                              () => _filters = InvoiceFilters.toggle(
+                                _filters,
+                                'kenteken',
+                              ),
+                            ),
+                          ),
+                          _FilterChip(
+                            label: 'Product',
+                            selected: _filters.contains('product'),
+                            onTap: () => setState(() => _filters = {'product'}),
+                            onLongPress: () => setState(
+                              () => _filters = InvoiceFilters.toggle(
+                                _filters,
+                                'product',
+                              ),
+                            ),
+                          ),
+                          _FilterChip(
+                            label: 'Offertes',
+                            selected: _filters.contains('offerte'),
+                            onTap: () => setState(() => _filters = {'offerte'}),
+                            onLongPress: () => setState(
+                              () => _filters = InvoiceFilters.toggle(
+                                _filters,
+                                'offerte',
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -495,7 +527,7 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
               child: !provider.isLoaded
                   ? const Center(child: CircularProgressIndicator())
                   : invoices.isEmpty
-                  ? _EmptyState(filter: _filter, search: _search)
+                  ? _EmptyState(filtered: _filters.isNotEmpty, search: _search)
                   : ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: invoices.length,
@@ -900,29 +932,45 @@ class _InvoiceCard extends StatelessWidget {
   }
 }
 
+/// A tap picks this chip alone; a long-press combines it with the others
+/// ([InvoiceFilters.toggle]).
 class _FilterChip extends StatelessWidget {
-  final String value, label, current;
-  final VoidCallback onTap;
-  const _FilterChip(this.value, this.label, this.current, this.onTap);
+  final String label;
+  final bool selected;
+  final VoidCallback onTap, onLongPress;
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.onLongPress,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final selected = value == current;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
-        selectedColor: AppTheme.primary.withAlpha(26),
-        labelStyle: TextStyle(
-          color: selected
-              ? AppTheme.primary
-              : AppTheme.onSurfaceVariant(context),
-          fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-        ),
-        side: BorderSide(
-          color: selected ? AppTheme.primary : AppTheme.borderOf(context),
+      // The chip itself has no long-press, so the detector around it wins
+      // that gesture while taps still reach the chip.
+      child: GestureDetector(
+        onLongPress: () {
+          HapticFeedback.selectionClick();
+          onLongPress();
+        },
+        child: ChoiceChip(
+          label: Text(label),
+          selected: selected,
+          onSelected: (_) => onTap(),
+          showCheckmark: false,
+          selectedColor: AppTheme.primary.withAlpha(26),
+          labelStyle: TextStyle(
+            color: selected
+                ? AppTheme.primary
+                : AppTheme.onSurfaceVariant(context),
+            fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+          ),
+          side: BorderSide(
+            color: selected ? AppTheme.primary : AppTheme.borderOf(context),
+          ),
         ),
       ),
     );
@@ -1251,12 +1299,13 @@ class _SortButton extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  final String filter, search;
-  const _EmptyState({required this.filter, required this.search});
+  final bool filtered;
+  final String search;
+  const _EmptyState({required this.filtered, required this.search});
 
   @override
   Widget build(BuildContext context) {
-    final isFiltered = filter != 'facturen' || search.isNotEmpty;
+    final isFiltered = filtered || search.isNotEmpty;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
