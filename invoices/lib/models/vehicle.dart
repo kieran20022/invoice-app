@@ -9,7 +9,38 @@ enum PlateColor {
   String get label => this == blue ? 'Blauw' : 'Geel';
 }
 
-/// A vehicle currently in the shop, tied to the invoice being built for it.
+/// What a workshop record is for: a vehicle identified by its licence plate,
+/// or another product identified by its type (a bike, a lawnmower, ...).
+/// Records stored before the field existed are vehicles.
+enum VehicleKind {
+  vehicle,
+  product;
+
+  static VehicleKind fromName(Object? name) =>
+      name == product.name ? product : vehicle;
+}
+
+/// The icon picked for a record on the Overig page. Records stored before
+/// the choice existed were fatbikes, so they read back as a bike.
+enum RecordIcon {
+  bike,
+  scooter,
+  car,
+  wrench;
+
+  static RecordIcon fromName(Object? name) =>
+      values.firstWhere((v) => v.name == name, orElse: () => bike);
+
+  String get label => switch (this) {
+    bike => 'Fiets',
+    scooter => 'Scooter',
+    car => 'Auto',
+    wrench => 'Overig',
+  };
+}
+
+/// A vehicle (or product) currently in the shop, tied to the invoice being
+/// built for it.
 class Vehicle {
   final String id;
 
@@ -21,8 +52,24 @@ class Vehicle {
   /// the vehicle was booked in on a phone number alone.
   final String name;
 
-  /// Licence plate — mirrors the invoice's `clientKenteken`.
+  /// Vehicle or product — which of [plate] / [productType] identifies it.
+  final VehicleKind kind;
+
+  /// Licence plate — mirrors the invoice's `clientKenteken`. Empty for a
+  /// product.
   final String plate;
+
+  /// Product type — mirrors the invoice's `clientProductType`. Empty for a
+  /// vehicle.
+  final String productType;
+
+  /// Frame number — optional, mirrors the invoice's `clientFramenummer`.
+  /// Only used for a product.
+  final String frameNumber;
+
+  /// The icon shown on the card — picked when a product is added. Vehicles
+  /// always show a scooter.
+  final RecordIcon icon;
 
   /// Colour of the plate: yellow for a bromfiets, blue for a snorfiets.
   /// Cosmetic — it only styles the plate badge. Vehicles booked in before
@@ -43,17 +90,30 @@ class Vehicle {
     required this.id,
     required this.phone,
     this.name = '',
-    required this.plate,
+    this.kind = VehicleKind.vehicle,
+    this.plate = '',
+    this.productType = '',
+    this.frameNumber = '',
+    this.icon = RecordIcon.bike,
     this.plateColor = PlateColor.yellow,
     this.kmstand = '',
     required this.invoiceId,
     required this.createdAt,
   });
 
+  bool get isProduct => kind == VehicleKind.product;
+
+  /// What identifies the record in messages: the plate, or the product type.
+  String get reference => isProduct ? productType : plate;
+
   Map<String, dynamic> toMap() => {
     'phone': phone,
     'name': name,
+    'kind': kind.name,
     'plate': plate,
+    'productType': productType,
+    'frameNumber': frameNumber,
+    'icon': icon.name,
     'plateColor': plateColor.name,
     'kmstand': kmstand,
     'invoiceId': invoiceId,
@@ -66,7 +126,11 @@ class Vehicle {
     // 'ownerName' is what the name was stored under before the phone
     // number became the primary field.
     name: map['name'] ?? map['ownerName'] ?? '',
+    kind: VehicleKind.fromName(map['kind']),
     plate: map['plate'] ?? '',
+    productType: map['productType'] ?? '',
+    frameNumber: map['frameNumber'] ?? '',
+    icon: RecordIcon.fromName(map['icon']),
     plateColor: PlateColor.fromName(map['plateColor']),
     kmstand: map['kmstand'] ?? '',
     invoiceId: map['invoiceId'] ?? '',
@@ -77,6 +141,9 @@ class Vehicle {
     String? phone,
     String? name,
     String? plate,
+    String? productType,
+    String? frameNumber,
+    RecordIcon? icon,
     PlateColor? plateColor,
     String? kmstand,
     String? invoiceId,
@@ -84,7 +151,11 @@ class Vehicle {
     id: id,
     phone: phone ?? this.phone,
     name: name ?? this.name,
+    kind: kind,
     plate: plate ?? this.plate,
+    productType: productType ?? this.productType,
+    frameNumber: frameNumber ?? this.frameNumber,
+    icon: icon ?? this.icon,
     plateColor: plateColor ?? this.plateColor,
     kmstand: kmstand ?? this.kmstand,
     invoiceId: invoiceId ?? this.invoiceId,

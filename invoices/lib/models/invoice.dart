@@ -140,6 +140,10 @@ class Invoice {
   final String clientKenteken;
   final String clientProductType;
   final String clientKmstand;
+
+  /// Frame number of a fatbike (or other product) — optional, printed under
+  /// its type on the PDF.
+  final String clientFramenummer;
   final String clientDatum;
   final String clientAdres;
   final String clientTelefoonnummer;
@@ -187,6 +191,7 @@ class Invoice {
     this.clientKenteken = '',
     this.clientProductType = '',
     this.clientKmstand = '',
+    this.clientFramenummer = '',
     this.clientDatum = '',
     this.clientAdres = '',
     this.clientTelefoonnummer = '',
@@ -308,6 +313,7 @@ class Invoice {
     'clientKenteken': clientKenteken,
     'clientProductType': clientProductType,
     'clientKmstand': clientKmstand,
+    'clientFramenummer': clientFramenummer,
     'clientDatum': clientDatum,
     'clientAdres': clientAdres,
     'clientTelefoonnummer': clientTelefoonnummer,
@@ -344,6 +350,7 @@ class Invoice {
     clientKenteken: map['clientKenteken'] ?? '',
     clientProductType: map['clientProductType'] ?? '',
     clientKmstand: map['clientKmstand'] ?? '',
+    clientFramenummer: map['clientFramenummer'] ?? '',
     clientDatum: map['clientDatum'] ?? '',
     clientAdres: map['clientAdres'] ?? map['clientAddress'] ?? '',
     clientTelefoonnummer:
@@ -384,6 +391,7 @@ class Invoice {
     String? clientKenteken,
     String? clientProductType,
     String? clientKmstand,
+    String? clientFramenummer,
     String? clientDatum,
     String? clientAdres,
     String? clientTelefoonnummer,
@@ -407,6 +415,7 @@ class Invoice {
     clientKenteken: clientKenteken ?? this.clientKenteken,
     clientProductType: clientProductType ?? this.clientProductType,
     clientKmstand: clientKmstand ?? this.clientKmstand,
+    clientFramenummer: clientFramenummer ?? this.clientFramenummer,
     clientDatum: clientDatum ?? this.clientDatum,
     clientAdres: clientAdres ?? this.clientAdres,
     clientTelefoonnummer: clientTelefoonnummer ?? this.clientTelefoonnummer,

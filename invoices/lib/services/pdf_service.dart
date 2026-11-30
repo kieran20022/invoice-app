@@ -192,6 +192,8 @@ class PdfService {
                     _clientRow('Kenteken', invoice.clientKenteken)
                   else if (invoice.clientProductType.isNotEmpty)
                     _clientRow('Type', invoice.clientProductType),
+                  if (invoice.clientKenteken.isEmpty)
+                    _clientRow('Framenummer', invoice.clientFramenummer),
                   _clientRow('Km-stand', invoice.clientKmstand),
                   _clientRow('Datum', invoice.clientDatum),
                   if (invoice.clientAdres.isNotEmpty)

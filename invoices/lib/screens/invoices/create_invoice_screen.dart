@@ -77,6 +77,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
   final _adres = TextEditingController();
   final _telefoonnummer = TextEditingController();
   final _productType = TextEditingController();
+  final _framenummer = TextEditingController();
   DateTime _datum = DateTime.now();
 
   // Details fields
@@ -104,6 +105,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
       _naam.text = inv.clientNaam;
       _kenteken.text = inv.clientKenteken;
       _productType.text = inv.clientProductType;
+      _framenummer.text = inv.clientFramenummer;
       _kmstand.text = inv.clientKmstand;
       _adres.text = inv.clientAdres;
       _telefoonnummer.text = inv.clientTelefoonnummer;
@@ -150,6 +152,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
       _adres,
       _telefoonnummer,
       _productType,
+      _framenummer,
       _notes,
       _taxRate,
       _currency,
@@ -167,6 +170,10 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
         kenteken: _kenteken.text.trim(),
         productType: _productType.text.trim(),
         kmstand: _kmstand.text.trim(),
+        // A frame number belongs to a product; with a kenteken it is hidden.
+        framenummer: _kenteken.text.trim().isEmpty
+            ? _framenummer.text.trim()
+            : '',
         datum: _datumCtrl.text.trim(),
         adres: _adres.text.trim(),
         telefoonnummer: _telefoonnummer.text.trim(),
@@ -331,6 +338,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
           naam: _naam,
           kenteken: _kenteken,
           productType: _productType,
+          framenummer: _framenummer,
           kmstand: _kmstand,
           datumCtrl: _datumCtrl,
           adres: _adres,
@@ -599,7 +607,8 @@ class _ClientStep extends StatefulWidget {
       datumCtrl,
       adres,
       telefoonnummer,
-      productType;
+      productType,
+      framenummer;
   final DateTime datum;
   final ValueChanged<DateTime> onDatumChanged;
 
@@ -612,6 +621,7 @@ class _ClientStep extends StatefulWidget {
     required this.adres,
     required this.telefoonnummer,
     required this.productType,
+    required this.framenummer,
     required this.datum,
     required this.onDatumChanged,
   });
@@ -624,6 +634,7 @@ class _ClientStepState extends State<_ClientStep> {
   final _naamFocus = FocusNode();
   final _kenterkenFocus = FocusNode();
   final _productTypeFocus = FocusNode();
+  final _framenummerFocus = FocusNode();
   final _kmstandFocus = FocusNode();
   final _adresFocus = FocusNode();
   final _telefoonnummerFocus = FocusNode();
@@ -641,6 +652,7 @@ class _ClientStepState extends State<_ClientStep> {
     _naamFocus.dispose();
     _kenterkenFocus.dispose();
     _productTypeFocus.dispose();
+    _framenummerFocus.dispose();
     _kmstandFocus.dispose();
     _adresFocus.dispose();
     _telefoonnummerFocus.dispose();
@@ -684,10 +696,21 @@ class _ClientStepState extends State<_ClientStep> {
                     'Product Type',
                     required: false,
                     focusNode: _productTypeFocus,
-                    nextFocus: _kmstandFocus,
+                    nextFocus: hasKenteken ? _kmstandFocus : _framenummerFocus,
                     caps: Caps.first,
                     enabled: !hasKenteken,
                   ),
+                  if (!hasKenteken) ...[
+                    const SizedBox(height: 12),
+                    _tf(
+                      widget.framenummer,
+                      'Framenummer (optioneel)',
+                      required: false,
+                      focusNode: _framenummerFocus,
+                      nextFocus: _kmstandFocus,
+                      caps: Caps.all,
+                    ),
+                  ],
                 ],
               );
             },

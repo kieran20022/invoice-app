@@ -26,6 +26,13 @@ Invoice app. Used for generating invoices for clients. Simple interface where us
 9. Custom one-time products: Custom items added to invoices without saving to product list.
 10. Voertuigen: Vehicles currently in the shop, each tied to a "current" invoice. Adding a vehicle (phone number + optional name + plate, geel or blauw)
     immediately creates its invoice in the workshop buffer; tapping the vehicle opens that invoice at the Producten step, and closing the screen persists the items added. The card shows the name when there is one, the number otherwise. The ⋮ menu has "Concept delen" (shares the still-unnumbered PDF), "Afronden" (takes the vehicle out of the shop, numbers its invoice and releases it into the Facturen tab), "Afronden en delen" (the same, then opens the share sheet for the numbered invoice) and "Verwijderen" (throws the record away — vehicle *and* invoice — so nothing reaches the Facturen tab and no invoice number is used).
+    A segmented button at the top (or a horizontal swipe — the pages sit in
+    a `PageView`) switches between two pages: Scooters
+    (by kenteken) and Overig (an icon — fiets, scooter, auto or moersleutel,
+    `Vehicle.icon` — plus phone + product type + optional framenummer
+    and name; the framenummer goes onto the invoice as `clientFramenummer`,
+    printed under Type on the PDF) — the same flow, but the invoice carries
+    `clientProductType` instead of a kenteken (`Vehicle.kind`).
 11. Direct WhatsApp send: When the invoice carries a client phone number, a green "Direct naar <nummer> via WhatsApp" option appears on `email_editor_screen.dart`, opening that contact's chat with the PDF attached. Android only (needs an explicit intent); hidden elsewhere and when WhatsApp is not installed. NOTE: nothing currently navigates to `EmailEditorScreen`, so this option has no entry point in the running app.
 12. Offertes: An "Offerte Maken" button next to "Nieuwe Factuur" on the
     Facturen tab runs the same 4-step flow, but the document is a quote: it
@@ -181,7 +188,8 @@ users/{uid}/
   settings/business        BusinessInfo document (also stores nextInvoiceNumber)
   clients/{id}             Client documents
   products/{id}            Product documents
-  vehicles/{id}            Vehicles in the shop (phone, name, plate, invoiceId)
+  vehicles/{id}            Vehicles/products in the shop (kind, phone, name,
+                           plate or productType, invoiceId); no `kind` = vehicle
                            Legacy docs carry `ownerName`; read as `name`
   invoices/{id}            Invoice documents (full snapshots, not references)
                            `isQuote: true` marks an offerte
