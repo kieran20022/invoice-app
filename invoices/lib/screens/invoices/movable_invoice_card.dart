@@ -28,10 +28,12 @@ class MovableCardAction {
 ///
 /// - **Right and up** runs [swipeUp] (Contant Betaald).
 /// - **Right and down** runs [swipeDown] (Pin Betaald).
+/// - **Right** (any angle) runs [swipeRight] instead, when it is given — a
+///   quote's one transition, becoming an invoice.
 /// - **Left** runs [onDelete], which asks for confirmation.
 ///
 /// A swipe that is too short, or one to the right with no vertical direction
-/// to it, springs back and does nothing.
+/// to it (and no [swipeRight]), springs back and does nothing.
 class MovableInvoiceCard extends StatefulWidget {
   /// The card itself. Its own taps work as usual — the swipe never gets in
   /// the way of opening the invoice.
@@ -41,6 +43,11 @@ class MovableInvoiceCard extends StatefulWidget {
   /// a quote carries no payment state, so it can only be deleted.
   final MovableCardAction? swipeUp;
   final MovableCardAction? swipeDown;
+
+  /// Swiping right at any angle. Takes the place of [swipeUp] / [swipeDown]:
+  /// with a single action there is no direction to aim, so the whole panel is
+  /// that action.
+  final MovableCardAction? swipeRight;
 
   final VoidCallback onDelete;
 
@@ -53,9 +60,13 @@ class MovableInvoiceCard extends StatefulWidget {
     required this.child,
     this.swipeUp,
     this.swipeDown,
+    this.swipeRight,
     required this.onDelete,
     this.swipeEnabled = true,
-  });
+  }) : assert(
+         swipeRight == null || (swipeUp == null && swipeDown == null),
+         'swipeRight replaces swipeUp / swipeDown',
+       );
 
   @override
   State<MovableInvoiceCard> createState() => _MovableInvoiceCardState();
@@ -96,14 +107,18 @@ class _MovableInvoiceCardState extends State<MovableInvoiceCard>
 
   Animation<double>? _settle;
 
-  bool get _hasPayments => widget.swipeUp != null || widget.swipeDown != null;
+  bool get _hasRight =>
+      widget.swipeRight != null ||
+      widget.swipeUp != null ||
+      widget.swipeDown != null;
 
-  double get _maxRight => _hasPayments ? swipeWidth : 0;
+  double get _maxRight => _hasRight ? swipeWidth : 0;
 
-  /// Which payment action the swipe currently reads as, or null while it is
-  /// still level (or heading the wrong way).
+  /// Which right-hand action the swipe currently reads as, or null while it
+  /// is still level (or heading the wrong way).
   MovableCardAction? get _aimed {
     if (_offset <= 0) return null;
+    if (widget.swipeRight != null) return widget.swipeRight;
     if (_dy <= -verticalThreshold) return widget.swipeUp;
     if (_dy >= verticalThreshold) return widget.swipeDown;
     return null;
@@ -197,7 +212,16 @@ class _MovableInvoiceCardState extends State<MovableInvoiceCard>
             children: [
               // What the card uncovers as it moves. Only the side being
               // pulled from is built.
-              if (_offset > 0)
+              if (_offset > 0 && widget.swipeRight != null)
+                Positioned.fill(
+                  child: _SwipeHalf(
+                    action: widget.swipeRight,
+                    // Fills in once letting go will act.
+                    active: _offset >= swipeThreshold,
+                    alignment: Alignment.centerLeft,
+                  ),
+                )
+              else if (_offset > 0)
                 Positioned.fill(
                   child: SizedBox(
                     width: swipeWidth,

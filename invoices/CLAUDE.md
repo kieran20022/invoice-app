@@ -43,7 +43,8 @@ Invoice app. Used for generating invoices for clients. Simple interface where us
     step a quote can be issued as a **Schaderapport** instead, which only
     renames it. Its shared PDF is named after what it is rather than its
     number: `Offerte - Jan - AB-12-CD.pdf`. The badge on its card in the
-    Facturen tab converts it into a real invoice.
+    Facturen tab converts it into a real invoice, as does swiping its card to
+    the right.
 13. Send email: Share invoice PDF with subject and message via native share sheet (email clients receive subject + body; WhatsApp receives `*Subject*\n\nMessage`). Optional server-side sending via Firebase Cloud Functions + SMTP.
 14. Inkomsten overzicht: An Excel (`.xlsx`) export of a year's invoices,
     downloaded from the ⊞ button in the stats screen. Lists every invoice of
@@ -576,7 +577,10 @@ While the finger is down, the panel behind the card shows both payment
 options and fills in the half the swipe is currently aimed at, so letting go
 never surprises. A swipe shorter than the threshold, or one to the right with
 no up or down to it, springs back and does nothing. A quote passes neither
-payment action, leaving that side inert.
+payment action; it passes `swipeRight` instead, so a right swipe at any angle
+converts it into an invoice (`convertQuoteToInvoice`, the badge's own flow,
+ranges and confirmation included). The panel behind it is one blue "Factuur"
+block that fills in once the swipe is far enough to act.
 
 Details worth keeping:
 

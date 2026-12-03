@@ -8,6 +8,7 @@ void main() {
   Future<void> pumpCard(
     WidgetTester tester, {
     bool payable = true,
+    bool convertible = false,
     bool swipeEnabled = true,
   }) async {
     log = [];
@@ -31,6 +32,14 @@ void main() {
                     icon: Icons.credit_card_rounded,
                     color: Colors.blue,
                     onPressed: () => log.add('pin'),
+                  )
+                : null,
+            swipeRight: convertible
+                ? MovableCardAction(
+                    label: 'Factuur',
+                    icon: Icons.receipt_long_rounded,
+                    color: Colors.blue,
+                    onPressed: () => log.add('convert'),
                   )
                 : null,
             child: SizedBox(
@@ -135,6 +144,43 @@ void main() {
 
     await swipe(tester, -110);
     expect(log, ['delete']);
+  });
+
+  testWidgets('a quote swiped right, at any angle, converts', (tester) async {
+    await pumpCard(tester, payable: false, convertible: true);
+
+    await swipe(tester, 110);
+    await swipe(tester, 110, dy: -40);
+    await swipe(tester, 110, dy: 40);
+    expect(log, ['convert', 'convert', 'convert']);
+  });
+
+  testWidgets('a short right swipe on a quote does nothing', (tester) async {
+    await pumpCard(tester, payable: false, convertible: true);
+    await swipe(tester, 30);
+    expect(log, isEmpty);
+
+    await swipe(tester, -110);
+    expect(log, ['delete']);
+  });
+
+  testWidgets('the convert panel is shown while swiping a quote', (
+    tester,
+  ) async {
+    await pumpCard(tester, payable: false, convertible: true);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('F-0001')),
+    );
+    for (var i = 0; i < 6; i++) {
+      await gesture.moveBy(const Offset(10, 0));
+      await tester.pump();
+    }
+    expect(find.text('Factuur'), findsOneWidget);
+    expect(find.text('Contant'), findsNothing);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Factuur'), findsNothing);
   });
 
   testWidgets('the card itself stays tappable', (tester) async {

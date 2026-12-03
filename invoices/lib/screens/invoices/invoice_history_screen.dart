@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/invoice.dart';
@@ -334,6 +334,18 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
     );
   }
 
+  /// A quote swiped right becomes an invoice — the same flow as its badge's
+  /// "Omzetten naar factuur", ranges settled and confirmation included.
+  MovableCardAction? _convertAction(Invoice invoice) {
+    if (!invoice.isQuote) return null;
+    return MovableCardAction(
+      label: 'Factuur',
+      icon: Icons.receipt_long_rounded,
+      color: AppTheme.primary,
+      onPressed: () => convertQuoteToInvoice(context, invoice),
+    );
+  }
+
   /// Deleting throws the document away for good, so it asks first. Returns
   /// once the user has answered, and the card closes either way.
   Future<void> _confirmDelete(Invoice invoice) async {
@@ -627,8 +639,9 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
                           swipeEnabled: !_isSelecting,
                           swipeUp: _paidAction(invoice, Invoice.paidCash),
                           swipeDown: _paidAction(invoice, Invoice.paidCard),
+                          swipeRight: _convertAction(invoice),
                           onDelete: () => _confirmDelete(invoice),
-                          child: _InvoiceCard(
+                          child: InvoiceCard(
                             invoice: invoice,
                             margin: EdgeInsets.zero,
                             wrapInCard: false,
@@ -895,7 +908,8 @@ class _Stat extends StatelessWidget {
   );
 }
 
-class _InvoiceCard extends StatelessWidget {
+@visibleForTesting
+class InvoiceCard extends StatelessWidget {
   final Invoice invoice;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
@@ -907,7 +921,8 @@ class _InvoiceCard extends StatelessWidget {
   final bool selecting;
   final bool selected;
 
-  const _InvoiceCard({
+  const InvoiceCard({
+    super.key,
     required this.invoice,
     required this.onTap,
     this.onLongPress,
@@ -917,6 +932,47 @@ class _InvoiceCard extends StatelessWidget {
     this.selected = false,
   });
 
+  static const _numberStyle = TextStyle(
+    fontWeight: FontWeight.w700,
+    fontSize: 14,
+  );
+  static const _leadingSize = 44.0;
+  static const _iconGap = 14.0;
+  static const _badgeGap = 8.0;
+  static const _chevronGap = 4.0;
+
+  /// The space between the header (number + badge) and the amount.
+  static const _amountGap = 8.0;
+
+  /// The amount does not shrink below this unless the number itself needs
+  /// the space. On a card too narrow for both beside the number and badge, the
+  /// badge drops under the number rather than either being cut.
+  static const _minAmountRoom = 64.0;
+
+  /// What the amount may take of the card's inner width [box]. In order of
+  /// priority: the number always fits whole; then the amount keeps
+  /// [_minAmountRoom]; the badge stays beside the number only if there is room
+  /// left for it, and otherwise wraps under it.
+  double _amountRoom(BuildContext context, BoxConstraints box) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final badgeLabel = invoice.isQuote
+        ? invoice.shortDocumentLabel
+        : invoice.statusLabel;
+    final number = _textWidth(invoice.invoiceNumber, _numberStyle, scaler);
+    final badge = _badgeGap + _BadgeChip.widthOf(badgeLabel, scaler);
+    final chevron = selecting
+        ? 0.0
+        : _chevronGap + (IconTheme.of(context).size ?? 24);
+    // Everything but the icon and chevron, less the gap before the amount.
+    final free = box.maxWidth - _leadingSize - _iconGap - chevron - _amountGap;
+
+    final besideHeader = free - number - badge;
+    if (besideHeader >= _minAmountRoom) return besideHeader;
+    final besideNumber = free - number;
+    final room = besideNumber < _minAmountRoom ? besideNumber : _minAmountRoom;
+    return room < 0 ? 0 : room;
+  }
+
   @override
   Widget build(BuildContext context) {
     final content = InkWell(
@@ -925,94 +981,109 @@ class _InvoiceCard extends StatelessWidget {
       child: Container(
         color: selected ? AppTheme.primary.withAlpha(20) : null,
         padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: selected
-                    ? AppTheme.primary
-                    : AppTheme.primary.withAlpha(26),
-                borderRadius: BorderRadius.circular(10),
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
+            children: [
+              Container(
+                width: _leadingSize,
+                height: _leadingSize,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppTheme.primary
+                      : AppTheme.primary.withAlpha(26),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  selected
+                      ? Icons.check
+                      : selecting
+                      ? Icons.check_box_outline_blank
+                      : Icons.receipt_long,
+                  color: selected ? Colors.white : AppTheme.primary,
+                  size: 22,
+                ),
               ),
-              child: Icon(
-                selected
-                    ? Icons.check
-                    : selecting
-                    ? Icons.check_box_outline_blank
-                    : Icons.receipt_long,
-                color: selected ? Colors.white : AppTheme.primary,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        invoice.invoiceNumber,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
+              const SizedBox(width: _iconGap),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Side by side whenever the amount's room allows; on a
+                    // card too narrow even for that, the badge drops under
+                    // the number. Neither is ever cut.
+                    Wrap(
+                      spacing: _badgeGap,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(invoice.invoiceNumber, style: _numberStyle),
+                        IgnorePointer(
+                          ignoring: selecting,
+                          child: invoice.isQuote
+                              ? _QuoteBadge(invoice: invoice)
+                              : _TappableStatusBadge(invoice: invoice),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IgnorePointer(
-                        ignoring: selecting,
-                        child: invoice.isQuote
-                            ? _QuoteBadge(invoice: invoice)
-                            : _TappableStatusBadge(invoice: invoice),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    () {
-                      final ref = invoice.clientKenteken.isNotEmpty
-                          ? invoice.clientKenteken
-                          : invoice.clientProductType;
-                      return ref.isNotEmpty
-                          ? '${invoice.clientNaam} · $ref'
-                          : invoice.clientNaam;
-                    }(),
-                    style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 13,
+                      ],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    DateFormat('dd-MM-yyyy').format(invoice.issueDate),
-                    style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 12,
+                    const SizedBox(height: 2),
+                    Text(
+                      () {
+                        final ref = invoice.clientKenteken.isNotEmpty
+                            ? invoice.clientKenteken
+                            : invoice.clientProductType;
+                        return ref.isNotEmpty
+                            ? '${invoice.clientNaam} · $ref'
+                            : invoice.clientNaam;
+                      }(),
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      DateFormat('dd-MM-yyyy').format(invoice.issueDate),
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // The number and badge are never cut, so the amount gets only
+              // what they leave, shrinking to fit — a quote's range
+              // ("€1 210,00 - €4 840,00") is wide. A badge pushed past the
+              // header's edge would still be painted but no longer hit-tested,
+              // so its tap would open the card instead.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: _amountRoom(context, box),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    formatAmountRange(
+                      invoice.totaalInclBtw,
+                      invoice.totaalInclBtwMax,
+                      invoice.currency,
+                    ),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: AppTheme.onSurface(context),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-            Text(
-              formatAmountRange(
-                invoice.totaalInclBtw,
-                invoice.totaalInclBtwMax,
-                invoice.currency,
-              ),
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-                color: AppTheme.onSurface(context),
-              ),
-            ),
-            if (!selecting) ...[
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+              if (!selecting) ...[
+                const SizedBox(width: _chevronGap),
+                const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1097,27 +1168,7 @@ class _TappableStatusBadge extends StatelessWidget {
           .map((s) => PopupMenuItem(value: s.$1, child: Text(s.$2)))
           .toList(),
       padding: EdgeInsets.zero,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: color.withAlpha(26),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w600,
-                fontSize: 10,
-              ),
-            ),
-            Icon(Icons.arrow_drop_down, size: 12, color: color),
-          ],
-        ),
-      ),
+      child: _BadgeChip(label: label, color: color),
     );
   }
 }
@@ -1136,33 +1187,60 @@ class _QuoteBadge extends StatelessWidget {
         PopupMenuItem(value: 'factuur', child: Text('Omzetten naar factuur')),
       ],
       padding: EdgeInsets.zero,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: AppTheme.primary.withAlpha(26),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              invoice.shortDocumentLabel,
-              style: const TextStyle(
-                color: AppTheme.primary,
-                fontWeight: FontWeight.w600,
-                fontSize: 10,
-              ),
-            ),
-            const Icon(
-              Icons.arrow_drop_down,
-              size: 12,
-              color: AppTheme.primary,
-            ),
-          ],
-        ),
+      child: _BadgeChip(
+        label: invoice.shortDocumentLabel,
+        color: AppTheme.primary,
       ),
     );
   }
+}
+
+/// The small tinted label with a drop-down arrow beside a card's number. Its
+/// look lives here alone so [widthOf] measures exactly what is drawn.
+class _BadgeChip extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _BadgeChip({required this.label, required this.color});
+
+  static const _textStyle = TextStyle(
+    fontWeight: FontWeight.w600,
+    fontSize: 10,
+  );
+  static const _hPadding = 6.0;
+  static const _iconSize = 12.0;
+
+  /// The width a badge reading [label] takes up.
+  static double widthOf(String label, TextScaler scaler) =>
+      _hPadding * 2 + _textWidth(label, _textStyle, scaler) + _iconSize;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: _hPadding, vertical: 2),
+    decoration: BoxDecoration(
+      color: color.withAlpha(26),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: _textStyle.copyWith(color: color)),
+        Icon(Icons.arrow_drop_down, size: _iconSize, color: color),
+      ],
+    ),
+  );
+}
+
+/// How wide [text] lays out on one line in [style].
+double _textWidth(String text, TextStyle style, TextScaler scaler) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
 }
 
 /// Turns [quote] into an invoice, first settling every estimated range: an
