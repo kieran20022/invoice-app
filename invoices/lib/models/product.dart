@@ -35,6 +35,12 @@ class Product {
   /// recorded per invoice line ([InvoiceItem.parts]).
   final List<String> components;
 
+  /// How much the Voorraad's −/+ buttons move this product's count, or null
+  /// for the default step in Instellingen ([BusinessInfo.stockStep]).
+  /// Written only from the Voorraad (`setProductStockStep`), never by
+  /// [toMap], so the product form leaves it alone.
+  final double? stockStep;
+
   const Product({
     required this.id,
     required this.name,
@@ -48,6 +54,7 @@ class Product {
     this.stock = 0,
     this.supplierNames = const [],
     this.components = const [],
+    this.stockStep,
   });
 
   Map<String, dynamic> toMap() => {
@@ -79,6 +86,7 @@ class Product {
     stock: (map['stock'] as num?)?.toDouble() ?? 0,
     supplierNames: List<String>.from(map['supplierNames'] ?? const []),
     components: List<String>.from(map['components'] ?? const []),
+    stockStep: (map['stockStep'] as num?)?.toDouble(),
   );
 
   Product copyWith({
@@ -105,6 +113,7 @@ class Product {
     stock: stock ?? this.stock,
     supplierNames: supplierNames,
     components: components ?? this.components,
+    stockStep: stockStep,
   );
 }
 
@@ -166,5 +175,11 @@ int compareProducts(Product a, Product b) {
 }
 
 /// A stock count without a pointless `.0`: `3`, `2.5`.
-String formatStock(double qty) =>
-    qty == qty.truncateToDouble() ? qty.toInt().toString() : qty.toString();
+String formatStock(double qty) {
+  // Steps of 0.1 add up with float noise (0.1 + 0.2 = 0.30000000000000004),
+  // so the count is shown to three decimals at most.
+  final rounded = double.parse(qty.toStringAsFixed(3));
+  return rounded == rounded.truncateToDouble()
+      ? rounded.toInt().toString()
+      : rounded.toString();
+}

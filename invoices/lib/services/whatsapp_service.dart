@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/invoice.dart';
+import 'external_link.dart';
 
 /// Sends an invoice PDF straight to one WhatsApp contact.
 ///
@@ -55,6 +56,33 @@ class WhatsappService {
       return false;
     } on MissingPluginException {
       return false;
+    }
+  }
+
+  /// Opens the WhatsApp chat with [phone], nothing attached. Android goes
+  /// through the channel (WhatsApp itself, or the browser without it); the
+  /// web opens the wa.me link in a new tab. Returns null once the chat is
+  /// open, otherwise why it could not be opened (shown to the user).
+  static Future<String?> openChat(String phone) async {
+    final normalized = normalizePhone(phone);
+    if (normalized == null) return 'geen geldig nummer ($phone)';
+    if (kIsWeb) {
+      return await openExternalUrl('https://wa.me/$normalized')
+          ? null
+          : 'de browser opende geen nieuw tabblad';
+    }
+    if (!Platform.isAndroid) return 'alleen op Android en web';
+    try {
+      final ok = await _channel.invokeMethod<bool>('openChat', {
+        'phone': normalized,
+      });
+      return ok == true ? null : 'geen antwoord van Android';
+    } on PlatformException catch (e) {
+      return e.message ?? e.code;
+    } on MissingPluginException {
+      // The Dart side is newer than the installed app's native code: a hot
+      // reload does not rebuild MainActivity.
+      return 'app opnieuw bouwen nodig (niet alleen hot reload)';
     }
   }
 

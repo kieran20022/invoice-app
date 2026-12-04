@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/business_info.dart';
+import '../../models/product.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/business_provider.dart';
 
@@ -37,6 +38,7 @@ class _BusinessInfoScreenState extends State<BusinessInfoScreen> {
 
   bool _initialized = false;
   String _themeMode = 'system';
+  double _stockStep = 1;
 
   @override
   void initState() {
@@ -109,6 +111,7 @@ class _BusinessInfoScreenState extends State<BusinessInfoScreen> {
     _startingNumber.text = info.nextInvoiceNumber.toString();
     _emailTemplate.text = info.emailTemplate;
     _themeMode = info.themeMode;
+    _stockStep = info.stockStep;
   }
 
   Future<void> _save() async {
@@ -142,12 +145,18 @@ class _BusinessInfoScreenState extends State<BusinessInfoScreen> {
       // Quotes count in their own sequence, which the invoice settings do not
       // touch.
       nextQuoteNumber: existing?.nextQuoteNumber ?? 1,
+      // Kept by the Producten tab, not edited here. The save replaces the
+      // whole document, so leaving them out would wipe them.
+      favoriteCategories: existing?.favoriteCategories ?? const [],
+      categoryOrder: existing?.categoryOrder ?? const [],
+      subCategoryOrder: existing?.subCategoryOrder ?? const [],
       defaultNotes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       nextInvoiceNumber: int.tryParse(_startingNumber.text) ?? 1,
       emailTemplate: _emailTemplate.text.trim().isEmpty
           ? BusinessInfo.kDefaultEmailTemplate
           : _emailTemplate.text.trim(),
       themeMode: _themeMode,
+      stockStep: _stockStep,
     );
 
     await business.saveBusinessInfo(info);
@@ -374,6 +383,30 @@ class _BusinessInfoScreenState extends State<BusinessInfoScreen> {
             ),
             const SizedBox(height: 8),
             _field(_emailTemplate, 'Sjabloon', maxLines: 8),
+
+            const SizedBox(height: 20),
+            _SectionHeader(title: 'Voorraad'),
+            const SizedBox(height: 4),
+            Text(
+              'Standaard stapgrootte van de − en + knoppen. Per product aan te passen via ⋮ in Voorraad.',
+              style: TextStyle(
+                color: AppTheme.onSurfaceVariant(context),
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final step in BusinessInfo.stockSteps)
+                  ChoiceChip(
+                    label: Text(formatStock(step).replaceAll('.', ',')),
+                    selected: _stockStep == step,
+                    onSelected: (_) => setState(() => _stockStep = step),
+                  ),
+              ],
+            ),
 
             const SizedBox(height: 20),
             _SectionHeader(title: 'Thema'),

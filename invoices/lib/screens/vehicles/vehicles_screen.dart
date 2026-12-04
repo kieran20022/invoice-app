@@ -8,6 +8,8 @@ import '../../models/invoice.dart';
 import '../../models/vehicle.dart';
 import '../../providers/business_provider.dart';
 import '../../providers/invoice_provider.dart';
+import '../../widgets/phone_link.dart';
+import '../../widgets/sliding_segments.dart';
 import '../../widgets/restock_snack.dart';
 import '../../providers/vehicle_provider.dart';
 import '../../services/email_service.dart';
@@ -64,34 +66,28 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: SizedBox(
               width: double.infinity,
-              child: SegmentedButton<VehicleKind>(
-                showSelectedIcon: false,
+              child: SlidingSegments(
+                pages: _pages,
+                selected: VehicleKind.values.indexOf(_kind),
+                onSelected: (i) => _goTo(VehicleKind.values[i]),
                 segments: [
-                  ButtonSegment(
-                    value: VehicleKind.vehicle,
-                    icon: const Icon(Icons.moped_outlined),
-                    label: Text(
-                      _segmentLabel(
-                        'Scooters',
-                        vehicles.vehicles,
-                        VehicleKind.vehicle,
-                      ),
+                  SlidingSegment(
+                    Icons.moped_outlined,
+                    _segmentLabel(
+                      'Scooters',
+                      vehicles.vehicles,
+                      VehicleKind.vehicle,
                     ),
                   ),
-                  ButtonSegment(
-                    value: VehicleKind.product,
-                    icon: const Icon(Icons.category_outlined),
-                    label: Text(
-                      _segmentLabel(
-                        'Overig',
-                        vehicles.vehicles,
-                        VehicleKind.product,
-                      ),
+                  SlidingSegment(
+                    Icons.category_outlined,
+                    _segmentLabel(
+                      'Overig',
+                      vehicles.vehicles,
+                      VehicleKind.product,
                     ),
                   ),
                 ],
-                selected: {_kind},
-                onSelectionChanged: (s) => _goTo(s.first),
               ),
             ),
           ),
@@ -121,7 +117,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
     return shown.isEmpty
         ? _EmptyState(kind: kind)
         : ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             itemCount: shown.length,
             itemBuilder: (_, i) {
               final vehicle = shown[i];
@@ -139,27 +135,21 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   }
 
   Widget _buildFab(bool isProduct) {
-    return FloatingActionButton.extended(
+    return FloatingActionButton(
       heroTag: 'vehicles_add',
+      tooltip: isProduct ? 'Toevoegen' : 'Voertuig toevoegen',
       onPressed: _busy ? null : () => _showVehicleForm(kind: _kind),
-      backgroundColor: AppTheme.primary,
-      icon: _busy
+      shape: const CircleBorder(),
+      child: _busy
           ? const SizedBox(
-              width: 18,
-              height: 18,
+              width: 20,
+              height: 20,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
                 color: Colors.white,
               ),
             )
-          : const Icon(Icons.add, color: Colors.white),
-      label: Text(
-        isProduct ? 'Toevoegen' : 'Voertuig toevoegen',
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+          : const Icon(Icons.add, size: 28),
     );
   }
 
@@ -513,21 +503,35 @@ class _VehicleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final inv = invoice;
     final itemCount = inv?.items.length ?? 0;
+    final muted = AppTheme.onSurfaceVariant(context);
+    final title = vehicle.isProduct ? vehicle.productType : vehicle.plate;
+    // The name is optional; without one the number is all we have to
+    // identify the owner by.
+    final owner = vehicle.name.isNotEmpty
+        ? vehicle.name
+        : PhonePairFormatter.format(vehicle.phone);
+    final items = '$itemCount ${itemCount == 1 ? 'product' : 'producten'}';
+    // Without a name the owner *is* the number, which then opens their
+    // WhatsApp chat on a tap of its own.
+    final ownerIsPhone = vehicle.name.isEmpty && vehicle.phone.isNotEmpty;
+    final subtitle = inv == null
+        ? 'Factuur verwijderd — tik om opnieuw te beginnen'
+        : [owner, items].join(' · ');
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg - 2),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: AppTheme.primary.withAlpha(26),
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppTheme.tint(context, AppTheme.primary),
+                  borderRadius: BorderRadius.circular(AppTheme.radius - 2),
                 ),
                 child: Icon(
                   vehicle.isProduct ? iconFor(vehicle.icon) : Icons.moped,
@@ -535,62 +539,77 @@ class _VehicleCard extends StatelessWidget {
                   size: 22,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Flexible(
-                          child: Text(
-                            // The name is optional; without one the number is
-                            // all we have to identify the owner by.
-                            vehicle.name.isNotEmpty
-                                ? vehicle.name
-                                : PhonePairFormatter.format(vehicle.phone),
+                        Expanded(
+                          child: !vehicle.isProduct && title.isNotEmpty
+                              ? Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _Plate(
+                                    plate: title,
+                                    color: vehicle.plateColor,
+                                  ),
+                                )
+                              : Text(
+                                  title.isNotEmpty ? title : owner,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 17,
+                                    letterSpacing: 0.2,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                        ),
+                        if (inv != null) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            formatMoney(
+                              inv.totaalInclBtw,
+                              currency: inv.currency,
+                            ),
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                              fontSize: 16,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        if (vehicle.isProduct)
-                          Flexible(
-                            child: _ProductTypeBadge(vehicle.productType),
-                          )
-                        else
-                          _PlateBadge(
-                            plate: vehicle.plate,
-                            color: vehicle.plateColor,
-                          ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      inv == null
-                          ? 'Factuur verwijderd — tik om opnieuw te beginnen'
-                          : '${inv.numberLabel} · $itemCount '
-                                '${itemCount == 1 ? 'product' : 'producten'} · '
-                                '${formatMoney(inv.totaalInclBtw, currency: inv.currency)}',
-                      style: const TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 13,
+                    const SizedBox(height: 3),
+                    if (inv != null && ownerIsPhone)
+                      Row(
+                        children: [
+                          Flexible(child: PhoneLink(phone: vehicle.phone)),
+                          Flexible(
+                            child: Text(
+                              '· $items',
+                              style: TextStyle(color: muted, fontSize: 13),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Text(
+                        subtitle,
+                        style: TextStyle(color: muted, fontSize: 13),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ],
                 ),
               ),
               PopupMenuButton<String>(
-                icon: const Icon(
-                  Icons.more_vert,
-                  color: AppTheme.textSecondary,
-                ),
+                popUpAnimationStyle: AppTheme.menuAnimation,
+                icon: Icon(Icons.more_vert, color: muted),
+                tooltip: 'Acties',
                 onSelected: (value) {
                   if (value == 'share') onShare();
                   if (value == 'finish') onFinish();
@@ -598,17 +617,38 @@ class _VehicleCard extends StatelessWidget {
                   if (value == 'delete') onDelete();
                 },
                 itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'share', child: Text('Concept delen')),
-                  PopupMenuItem(value: 'finish', child: Text('Afronden')),
+                  PopupMenuItem(
+                    value: 'share',
+                    child: ListTile(
+                      leading: Icon(Icons.share_outlined),
+                      title: Text('Concept delen'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'finish',
+                    child: ListTile(
+                      leading: Icon(Icons.check_circle_outline),
+                      title: Text('Afronden'),
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'finish_share',
-                    child: Text('Afronden en delen'),
+                    child: ListTile(
+                      leading: Icon(Icons.send_outlined),
+                      title: Text('Afronden en delen'),
+                    ),
                   ),
                   PopupMenuItem(
                     value: 'delete',
-                    child: Text(
-                      'Verwijderen',
-                      style: TextStyle(color: AppTheme.error),
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.delete_outline,
+                        color: AppTheme.error,
+                      ),
+                      title: Text(
+                        'Verwijderen',
+                        style: TextStyle(color: AppTheme.error),
+                      ),
                     ),
                   ),
                 ],
@@ -621,62 +661,34 @@ class _VehicleCard extends StatelessWidget {
   }
 }
 
-/// Licence plate, styled after a Dutch number plate — yellow for a bromfiets,
-/// blue (with white lettering) for a snorfiets.
-class _PlateBadge extends StatelessWidget {
+/// The kenteken on its own plate colour — yellow for a bromfiets, blue for a
+/// snorfiets — so the card reads like the plate on the scooter.
+class _Plate extends StatelessWidget {
   final String plate;
   final PlateColor color;
-  const _PlateBadge({required this.plate, this.color = PlateColor.yellow});
-
-  static const _yellow = Color(0xFFFFD700);
-  static const _blue = Color(0xFF1D4FD8);
-  static const _dark = Color(0xFF1E293B);
+  const _Plate({required this.plate, required this.color});
 
   @override
   Widget build(BuildContext context) {
     final isBlue = color == PlateColor.blue;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: isBlue ? _blue : _yellow,
+        color: isBlue ? const Color(0xFF1D4FD8) : const Color(0xFFFFD700),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: _dark),
+        border: Border.all(color: const Color(0xFF1E293B), width: 1),
       ),
       child: Text(
         plate,
-        style: TextStyle(
-          color: isBlue ? Colors.white : _dark,
-          fontWeight: FontWeight.w800,
-          fontSize: 12,
-          letterSpacing: 1,
-        ),
-      ),
-    );
-  }
-}
-
-/// Product type, as a neutral tag where a vehicle shows its plate.
-class _ProductTypeBadge extends StatelessWidget {
-  final String productType;
-  const _ProductTypeBadge(this.productType);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppTheme.primary.withAlpha(20),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: AppTheme.primary.withAlpha(90)),
-      ),
-      child: Text(
-        productType,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: AppTheme.primary,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
+        style: TextStyle(
+          color: isBlue ? Colors.white : const Color(0xFF1E293B),
+          fontWeight: FontWeight.w800,
+          fontSize: 16,
+          letterSpacing: 0.6,
+          height: 1.2,
+          leadingDistribution: TextLeadingDistribution.even,
         ),
       ),
     );
@@ -804,17 +816,6 @@ class _VehicleFormSheetState extends State<_VehicleFormSheet> {
               isEdit ? '$noun bewerken' : '$noun toevoegen',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            if (!isEdit) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Er wordt meteen een factuur voor dit '
-                '${_isProduct ? 'product' : 'voertuig'} aangemaakt.',
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 13,
-                ),
-              ),
-            ],
             if (_isProduct) ...[
               const SizedBox(height: 16),
               _IconPicker(

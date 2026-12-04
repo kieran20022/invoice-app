@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/business_info.dart';
@@ -8,6 +9,7 @@ import '../../models/product.dart';
 import '../../providers/business_provider.dart';
 import '../../providers/invoice_provider.dart';
 import '../../providers/product_provider.dart';
+import '../../services/pdf_service.dart';
 import '../../utils/price.dart';
 import '../../widgets/category_selector.dart';
 import '../../widgets/parts_sheet.dart';
@@ -192,15 +194,47 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
       }
       setState(() => _step++);
     } else if (_step == 2) {
-      context.read<InvoiceProvider>().updateDraftDetails(
-        notes: _notes.text.trim(),
-        taxRate: parseDecimalInput(_taxRate.text) ?? 21.0,
-        issueDate: _datum,
-        currency: _currency.text.trim().isEmpty ? '€' : _currency.text.trim(),
-        isDamageReport: _isDamageReport,
-      );
+      _applyDetails();
       _saveAndPreview();
     }
+  }
+
+  /// Writes the Details step into the draft, as [_next] would, without
+  /// saving it.
+  void _applyDetails() {
+    context.read<InvoiceProvider>().updateDraftDetails(
+      notes: _notes.text.trim(),
+      taxRate: parseDecimalInput(_taxRate.text) ?? 21.0,
+      issueDate: _datum,
+      currency: _currency.text.trim().isEmpty ? '€' : _currency.text.trim(),
+      isDamageReport: _isDamageReport,
+    );
+  }
+
+  /// Shows the PDF as it stands, details included, without saving or
+  /// leaving the flow.
+  void _previewDraft() {
+    _applyDetails();
+    final draft = context.read<InvoiceProvider>().draft;
+    if (draft == null) return;
+    final logoBytes = context.read<BusinessProvider>().logoBytes;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Preview')),
+          body: PdfPreview(
+            build: (_) => PdfService.generatePdf(draft, logoBytes: logoBytes),
+            canChangeOrientation: false,
+            canChangePageFormat: false,
+            canDebug: false,
+            allowPrinting: false,
+            allowSharing: false,
+            pdfFileName: draft.pdfFilename,
+            loadingWidget: const Center(child: CircularProgressIndicator()),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _saveAndPreview() async {
@@ -376,6 +410,60 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
     // promising a preview.
     final finishesInPlace = isLast && widget.saveOnClose;
 
+    final back = _navIconBtn(
+      icon: Icons.arrow_back,
+      tooltip: 'Terug',
+      onPressed: _saving ? null : () => setState(() => _step--),
+      filled: false,
+    );
+    final next = _navIconBtn(
+      icon: finishesInPlace
+          ? Icons.check
+          : isLast
+          ? Icons.visibility_outlined
+          : Icons.arrow_forward,
+      tooltip: finishesInPlace
+          ? 'Doorgaan'
+          : isLast
+          ? 'Naar $_shortDocumentLabel'
+          : 'Volgende',
+      onPressed: _saving ? null : _next,
+      filled: true,
+      busy: _saving,
+    );
+
+    // Icons only, their names as tooltips.
+    final buttons = isItems
+        ? [
+            back,
+            _navIconBtn(
+              icon: Icons.inventory_2_outlined,
+              tooltip: 'Product kiezen',
+              onPressed: _saving ? null : _showProductPicker,
+              filled: false,
+            ),
+            _navIconBtn(
+              icon: Icons.add,
+              tooltip: 'Eigen regel toevoegen',
+              onPressed: _saving ? null : () => _showItemForm(),
+              filled: false,
+            ),
+            next,
+          ]
+        : [
+            _step > 0 ? back : const SizedBox(height: 48),
+            // The vehicle flow ends without a preview, so it gets one of its
+            // own to look at before carrying on.
+            if (finishesInPlace)
+              _navIconBtn(
+                icon: Icons.visibility_outlined,
+                tooltip: 'Preview',
+                onPressed: _saving ? null : _previewDraft,
+                filled: false,
+              ),
+            next,
+          ];
+
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.surf(context),
@@ -385,90 +473,14 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: isItems
-              ? Row(
-                  children: [
-                    Expanded(
-                      child: _navIconBtn(
-                        icon: Icons.arrow_back,
-                        onPressed: _saving
-                            ? null
-                            : () => setState(() => _step--),
-                        filled: false,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _navIconBtn(
-                        icon: Icons.inventory_2_outlined,
-                        onPressed: _saving ? null : _showProductPicker,
-                        filled: false,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _navIconBtn(
-                        icon: Icons.add,
-                        onPressed: _saving ? null : () => _showItemForm(),
-                        filled: false,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _navIconBtn(
-                        icon: Icons.arrow_forward,
-                        onPressed: _saving ? null : _next,
-                        filled: true,
-                      ),
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      child: _step > 0
-                          ? OutlinedButton(
-                              onPressed: _saving
-                                  ? null
-                                  : () => setState(() => _step--),
-                              child: const Text('Terug'),
-                            )
-                          : const SizedBox(height: 48),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: _saving ? null : _next,
-                        icon: _saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Icon(
-                                finishesInPlace
-                                    ? Icons.check
-                                    : isLast
-                                    ? Icons.visibility_outlined
-                                    : Icons.arrow_forward,
-                                size: 18,
-                              ),
-                        label: Text(
-                          _saving
-                              ? 'Bezig...'
-                              : finishesInPlace
-                              ? 'Doorgaan'
-                              : isLast
-                              ? 'Naar $_shortDocumentLabel'
-                              : 'Volgende',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+          child: Row(
+            children: [
+              for (var i = 0; i < buttons.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: buttons[i]),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -476,27 +488,42 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
 
   Widget _navIconBtn({
     required IconData icon,
+    required String tooltip,
     required VoidCallback? onPressed,
     required bool filled,
+    bool busy = false,
   }) {
     const size = Size(double.infinity, 48);
-    return filled
-        ? ElevatedButton(
-            onPressed: onPressed,
-            style: ElevatedButton.styleFrom(
-              minimumSize: size,
-              padding: EdgeInsets.zero,
+    final child = busy
+        ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              color: Colors.white,
+              strokeWidth: 2,
             ),
-            child: Icon(icon, size: 20),
           )
-        : OutlinedButton(
-            onPressed: onPressed,
-            style: OutlinedButton.styleFrom(
-              minimumSize: size,
-              padding: EdgeInsets.zero,
+        : Icon(icon, size: 20);
+    return Tooltip(
+      message: tooltip,
+      child: filled
+          ? ElevatedButton(
+              onPressed: onPressed,
+              style: ElevatedButton.styleFrom(
+                minimumSize: size,
+                padding: EdgeInsets.zero,
+              ),
+              child: child,
+            )
+          : OutlinedButton(
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(
+                minimumSize: size,
+                padding: EdgeInsets.zero,
+              ),
+              child: child,
             ),
-            child: Icon(icon, size: 20),
-          );
+    );
   }
 }
 

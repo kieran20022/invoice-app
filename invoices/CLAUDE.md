@@ -25,15 +25,20 @@ Invoice app. Used for generating invoices for clients. Simple interface where us
    download buttons do the same for just the selected products.
 9. Custom one-time products: Custom items added to invoices without saving to product list.
 10. Voertuigen: Vehicles currently in the shop, each tied to a "current" invoice. Adding a vehicle (phone number + optional name + plate, geel or blauw)
-    immediately creates its invoice in the workshop buffer; tapping the vehicle opens that invoice at the Producten step, and closing the screen persists the items added. The card shows the name when there is one, the number otherwise. The ⋮ menu has "Concept delen" (shares the still-unnumbered PDF), "Afronden" (takes the vehicle out of the shop, numbers its invoice and releases it into the Facturen tab), "Afronden en delen" (the same, then opens the share sheet for the numbered invoice) and "Verwijderen" (throws the record away — vehicle *and* invoice — so nothing reaches the Facturen tab and no invoice number is used).
-    A segmented button at the top (or a horizontal swipe — the pages sit in
-    a `PageView`) switches between two pages: Scooters
+    immediately creates its invoice in the workshop buffer; tapping the vehicle opens that invoice at the Producten step, and closing the screen persists the items added. The card shows the name when there is one, the number otherwise; a scooter's kenteken is drawn on its plate colour (geel or blauw). The Details step of a vehicle's invoice has a "Preview" button between Terug and Doorgaan that shows the PDF as it stands, without saving. The ⋮ menu has "Concept delen" (shares the still-unnumbered PDF), "Afronden" (takes the vehicle out of the shop, numbers its invoice and releases it into the Facturen tab), "Afronden en delen" (the same, then opens the share sheet for the numbered invoice) and "Verwijderen" (throws the record away — vehicle *and* invoice — so nothing reaches the Facturen tab and no invoice number is used).
+    A sliding two-segment switch at the top (`_SlidingSegments`, whose
+    highlight follows the `PageController`, so it slides on a tap and tracks a
+    swipe) or a horizontal swipe — the pages sit in a `PageView` — switches between two pages: Scooters
     (by kenteken) and Overig (an icon — fiets, scooter, auto or moersleutel,
     `Vehicle.icon` — plus phone + product type + optional framenummer
     and name; the framenummer goes onto the invoice as `clientFramenummer`,
     printed under Type on the PDF) — the same flow, but the invoice carries
     `clientProductType` instead of a kenteken (`Vehicle.kind`).
 11. Direct WhatsApp send: When the invoice carries a client phone number, a green "Direct naar <nummer> via WhatsApp" option appears on `email_editor_screen.dart`, opening that contact's chat with the PDF attached. Android only (needs an explicit intent); hidden elsewhere and when WhatsApp is not installed. NOTE: nothing currently navigates to `EmailEditorScreen`, so this option has no entry point in the running app.
+    Separately, a phone number shown on an invoice row (Facturen) or a vehicle
+    card (when it shows the number for lack of a name) is a link: a tap opens
+    that contact's WhatsApp chat, nothing attached (`PhoneLink`,
+    `lib/widgets/phone_link.dart` → `WhatsappService.openChat`).
 12. Offertes: An "Offerte Maken" button next to "Nieuwe Factuur" on the
     Facturen tab runs the same 4-step flow, but the document is a quote: it
     numbers from its own sequence (`OFF-0001`), says OFFERTE instead of
@@ -57,8 +62,9 @@ Invoice app. Used for generating invoices for clients. Simple interface where us
     parts sit under "Gereserveerd", and when the invoice is deleted they go
     back on the shelf by themselves — a toast at the top ("4 producten terug in
     voorraad") offers "Producten Verwijderen" for parts that were used after all.
-    A supplier's invoice (a webshop order as PDF) can be read in with the
-    receipt button: its lines are matched to the Voorraad's products, without
+    A supplier's invoice (a webshop order as PDF) can be read in
+    (`PurchaseImportScreen`; its receipt button was taken off the Voorraad
+    tab, so it currently has no entry point): its lines are matched to the Voorraad's products, without
     an LLM, and reviewed before the quantities are booked onto the stock.
     A product can be made of Voorraad products ("Bestaat uit", e.g. Onderhoud
     → olie, bougies, V-snaar); putting it on an invoice asks which of those
@@ -77,7 +83,62 @@ Invoice app. Used for generating invoices for clients. Simple interface where us
 
 Clean and professional, Material 3. Primary colour: `#2563EB` (blue).
 
-- Bottom navigation: Invoices | Vehicles | Products | Voorraad | Settings
+- **Every popup menu opens fast and closes instantly** (asked for several
+  times — do not regress it): each `PopupMenuButton` and `showMenu` passes
+  `popUpAnimationStyle: AppTheme.menuAnimation` (120 ms in, no animation
+  out). `PopupMenuThemeData` cannot set this, so a new menu must pass it too.
+- The app bar's tab title slides to the new title on a tab switch, in the
+  direction of travel along the bar (`_SlidingTitle`, `home_screen.dart`).
+- Two-page switches (Voertuigen: Scooters / Overig, Voorraad: Voorraad /
+  Gereserveerd) are one widget, `SlidingSegments`
+  (`lib/widgets/sliding_segments.dart`): the highlight slides, following a
+  `PageController` when given one, and an icon can carry a badge count.
+- Bottom navigation: Invoices | Vehicles | Products | Voorraad | Settings,
+  `_SlidingNavBar` in `home_screen.dart`: styled like Material 3's
+  `NavigationBar`, but its highlight slides to the new tab (the stock bar
+  only fades it in place). The highlight is a layer laid out like a
+  destination (pill over a hidden label), so it lines up without measuring. The app bar shows the business name small over
+  the current tab's title.
+- Theme lives in `AppTheme._build` (`lib/config/theme.dart`), one builder for
+  light and dark. Screens use its helpers rather than raw colours:
+  `fillOf` (search fields, steppers), `tint` (soft background behind a status
+  or icon) and the radii `radiusSm` / `radius` / `radiusLg`. Bottom sheets get
+  a drag handle from the theme, so a sheet should not draw its own.
+- An invoice card in the Facturen tab is two lines: the kenteken or product
+  type (they exclude each other; neither → the client's name) with the amount,
+  then the number and the client's phone (`numberLabel · 06 12 34 56 78`) with
+  the status pill beside them. The pill is a 34px tap target that opens a
+  drop-down menu under it (`_StatusPill`, a `PopupMenuButton`): Concept /
+  Contant betaald / Pin betaald with the current one ticked, or a quote's
+  "Omzetten naar factuur".
+- Sorted by number (the default, either way), the Facturen list is split by
+  the issue date's day — "Vandaag", "Gisteren", "Zondag 30 november", with
+  the year outside the current one (`_dayLabel`). A day's invoices form one
+  connected block (one rounded outline, thin dividers; each row still swipes
+  on its own, `grouped: true` on `MovableInvoiceCard`), and the day sits in
+  that block's top border the way a filled input field carries its label: the
+  outline is an `OutlineInputBorder` painted on top, broken around the
+  measured label.
+  For scrolling, the block is **not one list item**: every invoice is its own
+  `InvoiceGroupRow` that draws its slice of the outline (rounded top + day on
+  the first, rounded bottom on the last, sides and a top divider between), so
+  `ListView.builder` builds rows lazily instead of a whole day in one frame.
+  Per row there is one cheap clip (`ClipRect` / `ClipRRect`, never a path
+  clip), no clip or Material of the card's own when grouped, and the status
+  pill opens `showMenu` itself rather than being a `PopupMenuButton`, which
+  would put a `Tooltip` in every row. Keep it that way: each of those showed
+  up as a frame spike when a day block scrolled in. Sorted by amount the days are mixed, so
+  there are no days and every invoice is a block of its own.
+- The Facturen action buttons sit side by side as round, icon-only buttons
+  (offerte icon, + for a new invoice); their names are tooltips. Voertuigen
+  (+) and Producten (search, +) use the same round buttons. The status pill's
+  menu, like every popup menu, opens in 120 ms and closes instantly.
+  Voorraad has the same pair as Producten: a round search button and a
+  round + ("Producten toevoegen", stock page only). The invoice flow's
+  bottom buttons (create/edit steps, preview's Bewerken / Versturen) are
+  icon-only, named by tooltips. Search fields just say "Zoeken".
+  Products open their form on a tap of the row; Voorraad counts use one
+  −/count/+ stepper pill.
 - 4-step Stepper for invoice creation — user can tap back to any previous step.
 - Invoice history shows running totals (total, paid, unpaid) and overdue highlighting.
 - Facturen tab filter chips: Facturen | Concept | Betaald | Kenteken |
@@ -389,8 +450,10 @@ or line break. Rows follow the tab's own order. Covered by
 
 A product joins the inventory with `trackStock: true` (the Voorraad tab's
 "Producten toevoegen", or the switch in the product form); `stock` is what is
-**on the shelf**, already net of what open invoices took. The stock list is
-laid out like Producten — a search field over the category / sub-category
+**on the shelf**, already net of what open invoices took. The search field
+sits at the top of the tab, above the Voorraad / Gereserveerd switch, and
+filters both pages (Gereserveerd on invoice, klant, kenteken and product
+names). The stock list is laid out like Producten — the category / sub-category
 accordion, in the order set there, with search hits grouped under
 "Categorie › Subcategorie" — so a row does not repeat its category. The "Producten
 toevoegen" picker uses the same category / sub-category accordion as Producten
@@ -429,6 +492,13 @@ invoice save should not wait on it.
   product was tracked) is never claimed, so editing an old invoice does not
   take its parts a second time. An open invoice from before is claimed on its
   next save.
+- The −/+ buttons step by the product's own `Product.stockStep` (⋮ →
+  Stapgrootte; written only by `setProductStockStep`, not by `toMap`, so the
+  product form leaves it alone), else by the default `BusinessInfo.stockStep`
+  (Instellingen → Voorraad: 0,1 / 0,25 / 0,5 / 1 / 2 / 5 / 10, default 1); `formatStock` rounds to three
+  decimals so 0,1 steps do not show float noise. A category's (or search
+  group's) stock rows form one connected block, the same `InvoiceGroupRow`
+  (`lib/widgets/group_row.dart`) the Facturen days use.
 - Product form saves write back the latest stock unless it was retyped, and
   the +/- buttons use `FieldValue.increment`, so neither clobbers a count an
   invoice changed meanwhile.
@@ -454,8 +524,9 @@ left the list.
 
 ### Inkoopfactuur inlezen (purchase import)
 
-The receipt button beside "Producten toevoegen" asks for a PDF
-(`file_selector`) and books a supplier's delivery onto the stock. It is all
+**No entry point at the moment** — the receipt button beside "Producten
+toevoegen" was removed; the service, screen and tests remain. It asked for a
+PDF (`file_selector`) and booked a supplier's delivery onto the stock. It is all
 rules, no LLM (`lib/services/purchase_import_service.dart`):
 
 - **Text.** `pdfRows` extracts the words with `syncfusion_flutter_pdf` and
@@ -650,6 +721,14 @@ a platform channel (`com.bliksemit.Invoices/whatsapp`) handled in
   the existing `${applicationId}.provider` FileProvider), `setPackage(...)`, and
   the undocumented `jid` extra (`<number>@s.whatsapp.net`) that opens that
   contact's chat rather than WhatsApp's picker.
+
+- `openChat` — `ACTION_VIEW` on `https://wa.me/<number>`, aimed at the
+  installed WhatsApp so the chat opens directly; without WhatsApp the same
+  link goes to the browser. On web `openChat` opens the link in a new tab
+  (`lib/services/external_link.dart`, a conditional export like
+  `DownloadService`). The number takes its own tap inside the card, and is
+  plain text while the list is selecting, so the tap then toggles the card.
+  Covered by `test/phone_link_test.dart`.
 
 `WhatsappService.normalizePhone()` converts numbers as typed into the
 digits-only international form (`06-12345678` → `31612345678`); a leading `+`

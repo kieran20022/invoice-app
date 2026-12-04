@@ -55,6 +55,10 @@ class MovableInvoiceCard extends StatefulWidget {
   /// stray sideways drag must not pay or delete it on the side.
   final bool swipeEnabled;
 
+  /// Part of a connected block that draws the outline and dividers itself:
+  /// no gap, border or corners of its own.
+  final bool grouped;
+
   const MovableInvoiceCard({
     super.key,
     required this.child,
@@ -63,6 +67,7 @@ class MovableInvoiceCard extends StatefulWidget {
     this.swipeRight,
     required this.onDelete,
     this.swipeEnabled = true,
+    this.grouped = false,
   }) : assert(
          swipeRight == null || (swipeUp == null && swipeDown == null),
          'swipeRight replaces swipeUp / swipeDown',
@@ -196,78 +201,83 @@ class _MovableInvoiceCardState extends State<MovableInvoiceCard>
   @override
   Widget build(BuildContext context) {
     final aimed = _aimed;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        elevation: 1,
-        borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
-        color: Theme.of(context).cardColor,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onHorizontalDragStart: widget.swipeEnabled ? _onDragStart : null,
-          onHorizontalDragUpdate: widget.swipeEnabled ? _onDragUpdate : null,
-          onHorizontalDragEnd: widget.swipeEnabled ? _onDragEnd : null,
-          child: Stack(
-            children: [
-              // What the card uncovers as it moves. Only the side being
-              // pulled from is built.
-              if (_offset > 0 && widget.swipeRight != null)
-                Positioned.fill(
-                  child: _SwipeHalf(
-                    action: widget.swipeRight,
-                    // Fills in once letting go will act.
-                    active: _offset >= swipeThreshold,
-                    alignment: Alignment.centerLeft,
-                  ),
-                )
-              else if (_offset > 0)
-                Positioned.fill(
-                  child: SizedBox(
-                    width: swipeWidth,
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child: _SwipeHalf(
-                            action: widget.swipeUp,
-                            active: aimed == widget.swipeUp && aimed != null,
-                            alignment: Alignment.bottomLeft,
-                          ),
-                        ),
-                        Expanded(
-                          child: _SwipeHalf(
-                            action: widget.swipeDown,
-                            active: aimed == widget.swipeDown && aimed != null,
-                            alignment: Alignment.topLeft,
-                          ),
-                        ),
-                      ],
+    final swipeable = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: widget.swipeEnabled ? _onDragStart : null,
+      onHorizontalDragUpdate: widget.swipeEnabled ? _onDragUpdate : null,
+      onHorizontalDragEnd: widget.swipeEnabled ? _onDragEnd : null,
+      child: Stack(
+        children: [
+          // What the card uncovers as it moves. Only the side being
+          // pulled from is built.
+          if (_offset > 0 && widget.swipeRight != null)
+            Positioned.fill(
+              child: _SwipeHalf(
+                action: widget.swipeRight,
+                // Fills in once letting go will act.
+                active: _offset >= swipeThreshold,
+                alignment: Alignment.centerLeft,
+              ),
+            )
+          else if (_offset > 0)
+            Positioned.fill(
+              child: SizedBox(
+                width: swipeWidth,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: _SwipeHalf(
+                        action: widget.swipeUp,
+                        active: aimed == widget.swipeUp && aimed != null,
+                        alignment: Alignment.bottomLeft,
+                      ),
                     ),
-                  ),
-                )
-              else if (_offset < 0)
-                Positioned.fill(
-                  child: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    color: AppTheme.error,
-                    child: const Icon(
-                      Icons.delete_rounded,
-                      color: Colors.white,
-                      size: 26,
+                    Expanded(
+                      child: _SwipeHalf(
+                        action: widget.swipeDown,
+                        active: aimed == widget.swipeDown && aimed != null,
+                        alignment: Alignment.topLeft,
+                      ),
                     ),
-                  ),
-                ),
-              Transform.translate(
-                offset: Offset(_offset, 0),
-                child: Material(
-                  color: Theme.of(context).cardColor,
-                  child: widget.child,
+                  ],
                 ),
               ),
-            ],
+            )
+          else if (_offset < 0)
+            Positioned.fill(
+              child: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                color: AppTheme.error,
+                child: const Icon(
+                  Icons.delete_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+            ),
+          Transform.translate(
+            offset: Offset(_offset, 0),
+            child: Material(color: AppTheme.surf(context), child: widget.child),
           ),
+        ],
+      ),
+    );
+
+    // In a block the row around it already clips and draws the background,
+    // so a second clip (and Material) per row would only cost while
+    // scrolling.
+    if (widget.grouped) return swipeable;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg - 2),
+          side: BorderSide(color: AppTheme.borderOf(context)),
         ),
+        clipBehavior: Clip.antiAlias,
+        color: AppTheme.surf(context),
+        child: swipeable,
       ),
     );
   }

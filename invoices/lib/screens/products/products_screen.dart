@@ -224,6 +224,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Widget _priceListMenu() => PopupMenuButton<bool>(
+    popUpAnimationStyle: AppTheme.menuAnimation,
     icon: const Icon(Icons.more_vert),
     tooltip: 'Prijslijst',
     enabled: !_busy,
@@ -523,18 +524,19 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 focusNode: _searchFocusNode,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Zoeken op categorie of product...',
+                  hintText: 'Zoeken',
                   prefixIcon: const Icon(Icons.search, size: 20),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  fillColor: AppTheme.bg(context),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  fillColor: AppTheme.fillOf(context),
                   filled: true,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
+                    borderRadius: BorderRadius.circular(AppTheme.radius),
+                    borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
+                    borderRadius: BorderRadius.circular(AppTheme.radius),
+                    borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -570,8 +572,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // Round and icon-only, like the Facturen tab's buttons: the quiet
+        // one searches, the blue one adds.
         FloatingActionButton(
           heroTag: 'search_fab',
+          tooltip: focused ? 'Zoeken sluiten' : 'Zoeken',
           onPressed: () {
             if (_searchFocusNode.hasFocus) {
               _searchFocusNode.unfocus();
@@ -579,22 +584,21 @@ class _ProductsScreenState extends State<ProductsScreen> {
               _searchFocusNode.requestFocus();
             }
           },
-          backgroundColor: focused ? AppTheme.primaryDark : AppTheme.primary,
-          child: Icon(
-            focused ? Icons.search_off : Icons.search,
-            color: Colors.white,
+          backgroundColor: AppTheme.surf(context),
+          foregroundColor: AppTheme.primary,
+          elevation: 2,
+          shape: CircleBorder(
+            side: BorderSide(color: AppTheme.borderOf(context)),
           ),
+          child: Icon(focused ? Icons.search_off : Icons.search),
         ),
         const SizedBox(width: 12),
-        FloatingActionButton.extended(
+        FloatingActionButton(
           heroTag: 'add_fab',
+          tooltip: 'Product toevoegen',
           onPressed: onAdd,
-          backgroundColor: AppTheme.primary,
-          icon: const Icon(Icons.add, color: Colors.white),
-          label: const Text(
-            'Product toevoegen',
-            style: TextStyle(color: Colors.white),
-          ),
+          shape: const CircleBorder(),
+          child: const Icon(Icons.add, size: 28),
         ),
       ],
     );
@@ -884,13 +888,16 @@ class _ProductRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final inclPrice = product.price * (1 + taxRate / 100);
     final dimmed = selecting && !selectable;
+    final muted = AppTheme.onSurfaceVariant(context);
     return ListTile(
       enabled: !dimmed,
       selected: selected,
-      selectedTileColor: AppTheme.primary.withAlpha(18),
-      onTap: selecting && selectable ? onSelectToggle : null,
+      selectedTileColor: AppTheme.tint(context, AppTheme.primary),
+      shape: const RoundedRectangleBorder(),
+      // The whole row opens the product; a long-press starts a selection.
+      onTap: selecting ? (selectable ? onSelectToggle : null) : onEdit,
       onLongPress: selecting ? null : onLongPress,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      contentPadding: EdgeInsets.only(left: selecting ? 8 : 16, right: 4),
       leading: selecting
           ? Checkbox(
               value: selected,
@@ -899,45 +906,49 @@ class _ProductRow extends StatelessWidget {
           : null,
       title: Text(
         product.name,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 15,
+          color: dimmed ? muted : AppTheme.onSurface(context),
+        ),
       ),
       subtitle: product.description.isNotEmpty
           ? Text(
               product.description,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: muted, fontSize: 13),
             )
           : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '${formatMoney(inclPrice, currency: '€')} incl.',
-            style: TextStyle(
-              color: dimmed ? AppTheme.textSecondary : AppTheme.primary,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                formatMoney(inclPrice, currency: '€'),
+                style: TextStyle(
+                  color: dimmed ? muted : AppTheme.onSurface(context),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
+              Text('incl. BTW', style: TextStyle(color: muted, fontSize: 11)),
+            ],
           ),
-          if (!selecting) ...[
-            const SizedBox(width: 4),
+          if (!selecting)
             IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              onPressed: onEdit,
-              color: AppTheme.textSecondary,
-              visualDensity: VisualDensity.compact,
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, size: 18),
+              icon: const Icon(Icons.delete_outline, size: 20),
+              tooltip: 'Verwijderen',
               onPressed: onDelete,
-              color: AppTheme.error,
-              visualDensity: VisualDensity.compact,
-            ),
-          ],
+              color: muted,
+            )
+          else
+            const SizedBox(width: 12),
         ],
       ),
     );
@@ -1157,15 +1168,15 @@ class _SearchGroupHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
       color: AppTheme.bg(context),
       child: Text(
-        label,
-        style: const TextStyle(
+        label.toUpperCase(),
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: AppTheme.primary,
-          letterSpacing: 0.5,
+          color: AppTheme.onSurfaceVariant(context),
+          letterSpacing: 0.6,
         ),
       ),
     );

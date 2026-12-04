@@ -168,6 +168,12 @@ class ProductProvider extends ChangeNotifier {
   }
 
   /// Sets a product's stock to a counted [stock].
+  /// The product's own −/+ step in the Voorraad; null for the default.
+  Future<void> setStockStep(String productId, double? step) async {
+    if (_userId == null) return;
+    await _firestore.setProductStockStep(_userId!, productId, step);
+  }
+
   Future<void> setStock(String productId, double stock) async {
     if (_userId == null) return;
     await _firestore.setProductStock(_userId!, productId, stock);

@@ -30,6 +30,12 @@ class BusinessInfo {
   final List<String> subCategoryOrder;
   final String themeMode;
 
+  /// How much the Voorraad's −/+ buttons take off or add per tap.
+  final double stockStep;
+
+  /// The steps offered in Instellingen.
+  static const stockSteps = [0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0];
+
   const BusinessInfo({
     required this.id,
     required this.name,
@@ -55,6 +61,7 @@ class BusinessInfo {
     this.categoryOrder = const [],
     this.subCategoryOrder = const [],
     this.themeMode = 'system',
+    this.stockStep = 1,
   });
 
   static const kDefaultEmailTemplate =
@@ -102,6 +109,7 @@ class BusinessInfo {
     'categoryOrder': categoryOrder,
     'subCategoryOrder': subCategoryOrder,
     'themeMode': themeMode,
+    'stockStep': stockStep,
   };
 
   factory BusinessInfo.fromMap(String id, Map<String, dynamic> map) =>
@@ -130,6 +138,7 @@ class BusinessInfo {
         categoryOrder: List<String>.from(map['categoryOrder'] ?? []),
         subCategoryOrder: List<String>.from(map['subCategoryOrder'] ?? []),
         themeMode: map['themeMode'] ?? 'system',
+        stockStep: (map['stockStep'] as num?)?.toDouble() ?? 1,
       );
 
   BusinessInfo copyWith({
@@ -157,6 +166,7 @@ class BusinessInfo {
     List<String>? categoryOrder,
     List<String>? subCategoryOrder,
     String? themeMode,
+    double? stockStep,
   }) => BusinessInfo(
     id: id,
     name: name ?? this.name,
@@ -182,5 +192,6 @@ class BusinessInfo {
     categoryOrder: categoryOrder ?? this.categoryOrder,
     subCategoryOrder: subCategoryOrder ?? this.subCategoryOrder,
     themeMode: themeMode ?? this.themeMode,
+    stockStep: stockStep ?? this.stockStep,
   );
 }

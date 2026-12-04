@@ -1,18 +1,17 @@
-import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
+import '../../models/business_info.dart';
 import '../../models/inventory.dart';
 import '../../models/product.dart';
 import '../../providers/business_provider.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/invoice_provider.dart';
 import '../../providers/product_provider.dart';
-import '../../services/purchase_import_service.dart';
 import '../../utils/price.dart';
 import '../../widgets/category_selector.dart';
-import 'purchase_import_screen.dart';
+import '../../widgets/group_row.dart';
+import '../../widgets/sliding_segments.dart';
 
 /// The inventory: the products picked from Producten to be counted, and the
 /// parts open invoices have taken off the shelf ("Gereserveerd"). Deleting an
@@ -28,8 +27,27 @@ class InventoryScreen extends StatefulWidget {
 class _InventoryScreenState extends State<InventoryScreen> {
   bool _showReserved = false;
 
-  /// A purchase invoice is being read; its button waits meanwhile.
-  bool _importing = false;
+  final _searchCtrl = TextEditingController();
+  final _searchFocus = FocusNode();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl.addListener(() {
+      final q = _searchCtrl.text.trim().toLowerCase();
+      if (q != _query) setState(() => _query = q);
+    });
+    // The search button's icon follows the field's focus.
+    _searchFocus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,32 +66,28 @@ class _InventoryScreenState extends State<InventoryScreen> {
       backgroundColor: Colors.transparent,
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    icon: const Icon(Icons.warehouse_outlined, size: 18),
-                    label: Text('Voorraad (${stock.length})'),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    icon: Badge(
-                      isLabelVisible: cancelledCount > 0,
-                      label: Text('$cancelledCount'),
-                      child: const Icon(Icons.hourglass_empty, size: 18),
-                    ),
-                    label: Text('Gereserveerd (${inventory.holds.length})'),
-                  ),
-                ],
-                selected: {_showReserved},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) =>
-                    setState(() => _showReserved = s.first),
-              ),
+          // Search first, then the page switch: the search serves both
+          // pages, filtering the stock and the reservations alike.
+          _searchField(),
+          // On the search field's surface, so the two read as one header
+          // band rather than a strip of page background between them.
+          Container(
+            color: AppTheme.surf(context),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SlidingSegments(
+              selected: _showReserved ? 1 : 0,
+              onSelected: (i) => setState(() => _showReserved = i == 1),
+              segments: [
+                SlidingSegment(
+                  Icons.warehouse_outlined,
+                  'Voorraad (${stock.length})',
+                ),
+                SlidingSegment(
+                  Icons.hourglass_empty,
+                  'Gereserveerd (${inventory.holds.length})',
+                  badge: cancelledCount,
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -84,113 +98,90 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     holds: inventory.holds,
                     products: products.products,
                     isCancelled: isCancelled,
+                    query: _query,
+                    searchText: _searchCtrl.text.trim(),
                   )
-                : _StockList(products: stock, inventory: inventory),
+                : _StockList(
+                    products: stock,
+                    inventory: inventory,
+                    query: _query,
+                    searchText: _searchCtrl.text.trim(),
+                  ),
           ),
         ],
       ),
-      // Never null: the Scaffold animates a button appearing or disappearing,
-      // but swaps two unkeyed ones without a transition.
-      floatingActionButton: _showReserved
-          ? const SizedBox.shrink()
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FloatingActionButton(
-                  heroTag: 'inventory_import',
-                  tooltip: 'Inkoopfactuur inlezen',
-                  onPressed: _importing ? null : _importPurchase,
-                  backgroundColor: AppTheme.primary,
-                  child: _importing
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.receipt_long, color: Colors.white),
-                ),
-                const SizedBox(width: 12),
-                FloatingActionButton.extended(
-                  heroTag: 'inventory_add',
-                  onPressed: _addProducts,
-                  backgroundColor: AppTheme.primary,
-                  icon: const Icon(Icons.add, color: Colors.white),
-                  label: const Text(
-                    'Producten toevoegen',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+      // Round and icon-only, as in Producten: the quiet one searches, the
+      // blue one adds. Adding belongs to the stock page only.
+      floatingActionButton: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FloatingActionButton(
+            heroTag: 'inventory_search',
+            tooltip: _searchFocus.hasFocus ? 'Zoeken sluiten' : 'Zoeken',
+            onPressed: () => _searchFocus.hasFocus
+                ? _searchFocus.unfocus()
+                : _searchFocus.requestFocus(),
+            backgroundColor: AppTheme.surf(context),
+            foregroundColor: AppTheme.primary,
+            elevation: 2,
+            shape: CircleBorder(
+              side: BorderSide(color: AppTheme.borderOf(context)),
             ),
+            child: Icon(
+              _searchFocus.hasFocus ? Icons.search_off : Icons.search,
+            ),
+          ),
+          if (!_showReserved) ...[
+            const SizedBox(width: 12),
+            FloatingActionButton(
+              heroTag: 'inventory_add',
+              tooltip: 'Producten toevoegen',
+              onPressed: _addProducts,
+              shape: const CircleBorder(),
+              child: const Icon(Icons.add, size: 28),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
-  void _snack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-    );
-  }
-
-  /// Asks for a supplier's invoice (PDF), reads its product lines and opens
-  /// them for review against the Voorraad.
-  Future<void> _importPurchase() async {
-    final stock = context.read<ProductProvider>().stockProducts;
-    if (stock.isEmpty) {
-      _snack('Voeg eerst producten toe aan de voorraad.');
-      return;
-    }
-    final file = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(
-          label: 'PDF',
-          extensions: ['pdf'],
-          mimeTypes: ['application/pdf'],
-          uniformTypeIdentifiers: ['com.adobe.pdf'],
-        ),
-      ],
-    );
-    if (file == null || !mounted) return;
-
-    setState(() => _importing = true);
-    List<PurchaseLine> lines;
-    try {
-      final bytes = await file.readAsBytes();
-      lines = parsePurchaseRows(await compute(pdfRows, bytes));
-    } catch (_) {
-      if (mounted) {
-        setState(() => _importing = false);
-        _snack('Deze PDF kon niet gelezen worden.');
-      }
-      return;
-    }
-    if (!mounted) return;
-    setState(() => _importing = false);
-    if (lines.isEmpty) {
-      _snack(
-        'Geen productregels gevonden in deze PDF. Een gescande factuur '
-        '(een foto) bevat geen tekst om te lezen.',
-      );
-      return;
-    }
-
-    final booked = await Navigator.of(context).push<double>(
-      MaterialPageRoute(
-        builder: (_) => PurchaseImportScreen(
-          fileName: file.name,
-          lines: lines,
-          products: stock,
+  Widget _searchField() {
+    return Container(
+      color: AppTheme.surf(context),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: TextField(
+        controller: _searchCtrl,
+        focusNode: _searchFocus,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: 'Zoeken',
+          prefixIcon: const Icon(Icons.search, size: 20),
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+          fillColor: AppTheme.fillOf(context),
+          filled: true,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: AppTheme.primary, width: 2),
+          ),
+          suffixIcon: _query.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: _searchCtrl.clear,
+                )
+              : null,
         ),
       ),
     );
-    if (booked != null && booked > 0 && mounted) {
-      _snack('${formatStock(booked)} stuks bijgeboekt.');
-    }
   }
 
   Future<void> _addProducts() async {
@@ -225,35 +216,30 @@ class _StockList extends StatefulWidget {
   final List<Product> products;
   final InventoryProvider inventory;
 
-  const _StockList({required this.products, required this.inventory});
+  /// The search, lower-cased and trimmed ('' when not searching), and as
+  /// typed for the "no results" line. The field itself sits on the screen,
+  /// above the page switch, so it serves both pages.
+  final String query;
+  final String searchText;
+
+  const _StockList({
+    required this.products,
+    required this.inventory,
+    required this.query,
+    required this.searchText,
+  });
 
   @override
   State<_StockList> createState() => _StockListState();
 }
 
 class _StockListState extends State<_StockList> {
-  final _searchCtrl = TextEditingController();
-  String _query = '';
+  String get _query => widget.query;
 
   /// Open category ('' = "Overig") and open sub-category, keyed with
   /// [subCategoryKey] — one of each at a time, as in Producten.
   String? _expandedCategory;
   String? _expandedSub;
-
-  @override
-  void initState() {
-    super.initState();
-    _searchCtrl.addListener(() {
-      final q = _searchCtrl.text.trim().toLowerCase();
-      if (q != _query) setState(() => _query = q);
-    });
-  }
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
 
   List<Product> get _products => widget.products;
 
@@ -286,8 +272,6 @@ class _StockListState extends State<_StockList> {
 
     return Column(
       children: [
-        _searchField(),
-        const Divider(height: 1),
         Expanded(
           child: CustomScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -303,42 +287,6 @@ class _StockListState extends State<_StockList> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _searchField() {
-    return Container(
-      color: AppTheme.surf(context),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: TextField(
-        controller: _searchCtrl,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          hintText: 'Zoeken op categorie of product...',
-          prefixIcon: const Icon(Icons.search, size: 20),
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-          fillColor: AppTheme.bg(context),
-          filled: true,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: AppTheme.borderOf(context)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: AppTheme.borderOf(context)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: AppTheme.primary, width: 2),
-          ),
-          suffixIcon: _query.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear, size: 18),
-                  onPressed: _searchCtrl.clear,
-                )
-              : null,
-        ),
-      ),
     );
   }
 
@@ -412,9 +360,7 @@ class _StockListState extends State<_StockList> {
     final slivers = <Widget>[];
     void addGroup(String label, List<Product> group) {
       if (group.isEmpty) return;
-      slivers
-        ..add(SliverToBoxAdapter(child: _SearchGroupHeader(label: label)))
-        ..add(_rowSliver(group));
+      slivers.add(_rowSliver(group, label: label));
     }
 
     for (final cat in categories) {
@@ -441,7 +387,7 @@ class _StockListState extends State<_StockList> {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
-              'Geen resultaten voor "${_searchCtrl.text.trim()}".',
+              'Geen resultaten voor "${widget.searchText}".',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.onSurfaceVariant(context)),
             ),
@@ -452,15 +398,23 @@ class _StockListState extends State<_StockList> {
     return slivers;
   }
 
-  Widget _rowSliver(List<Product> products) {
+  /// The products as one connected block, like a day in Facturen: one
+  /// rounded outline with thin dividers, [label] (a search group's name) in
+  /// its top border. Each row draws its own slice, so the list stays lazy.
+  Widget _rowSliver(List<Product> products, {String? label}) {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      sliver: SliverList.separated(
+      sliver: SliverList.builder(
         itemCount: products.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (_, i) => _StockRow(
-          product: products[i],
-          reserved: widget.inventory.reservedFor(products[i].id),
+        itemBuilder: (_, i) => InvoiceGroupRow(
+          key: ValueKey('stock-${products[i].id}'),
+          first: i == 0,
+          last: i == products.length - 1,
+          label: label,
+          child: _StockRow(
+            product: products[i],
+            reserved: widget.inventory.reservedFor(products[i].id),
+          ),
         ),
       ),
     );
@@ -476,6 +430,15 @@ class _StockRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.read<ProductProvider>();
+    // The default is set in Instellingen: 1 unless changed. A product can
+    // have its own — smaller when counted in litres or metres, larger when
+    // bought by the box.
+    final defaultStep = context.select<BusinessProvider, double>(
+      (b) => b.businessInfo?.stockStep ?? 1,
+    );
+    // The product's own step when it has one (via ⋮ → Stapgrootte).
+    final step = product.stockStep ?? defaultStep;
+    final stepLabel = formatStock(step).replaceAll('.', ',');
     final stock = product.stock;
     final color = stock < 0
         ? AppTheme.error
@@ -485,10 +448,11 @@ class _StockRow extends StatelessWidget {
     // The category is the header the row sits under, so it is not repeated.
     final details = [if (reserved > 0) '${formatStock(reserved)} gereserveerd'];
 
-    return Card(
-      margin: EdgeInsets.zero,
+    // No card of its own: the block it sits in draws the outline.
+    return Material(
+      type: MaterialType.transparency,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+        padding: const EdgeInsets.fromLTRB(16, 6, 0, 6),
         child: Row(
           children: [
             Expanded(
@@ -497,9 +461,11 @@ class _StockRow extends StatelessWidget {
                 children: [
                   Text(
                     product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
-                      fontSize: 14,
+                      fontSize: 15,
                     ),
                   ),
                   if (details.isNotEmpty)
@@ -515,44 +481,73 @@ class _StockRow extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.remove_circle_outline),
-              color: AppTheme.textSecondary,
-              visualDensity: VisualDensity.compact,
-              onPressed: () => provider.adjustStock(product.id, -1),
-            ),
-            InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => _editCount(context),
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 44),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                alignment: Alignment.center,
-                child: Text(
-                  formatStock(stock),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                    color: color,
+            // One stepper pill: big enough to hit with a thumb, and the
+            // count in the middle opens the exact-number dialog.
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.fillOf(context),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.remove_rounded, size: 20),
+                    tooltip: '$stepLabel minder',
+                    color: AppTheme.onSurfaceVariant(context),
+                    onPressed: () => provider.adjustStock(product.id, -step),
                   ),
-                ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _editCount(context),
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 44,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        formatStock(stock),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                    tooltip: '$stepLabel meer',
+                    color: AppTheme.primary,
+                    onPressed: () => provider.adjustStock(product.id, step),
+                  ),
+                ],
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.add_circle_outline),
-              color: AppTheme.primary,
-              visualDensity: VisualDensity.compact,
-              onPressed: () => provider.adjustStock(product.id, 1),
-            ),
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, size: 20),
+              popUpAnimationStyle: AppTheme.menuAnimation,
+              icon: Icon(
+                Icons.more_vert,
+                size: 20,
+                color: AppTheme.onSurfaceVariant(context),
+              ),
+              tooltip: 'Meer',
               onSelected: (v) {
                 if (v == 'count') _editCount(context);
+                if (v == 'step') _editStep(context, defaultStep);
                 if (v == 'untrack') _confirmUntrack(context);
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'count', child: Text('Aantal invoeren')),
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'count',
+                  child: Text('Aantal invoeren'),
+                ),
                 PopupMenuItem(
+                  value: 'step',
+                  child: Text('Stapgrootte ($stepLabel)'),
+                ),
+                const PopupMenuItem(
                   value: 'untrack',
                   child: Text('Uit voorraad halen'),
                 ),
@@ -571,6 +566,63 @@ class _StockRow extends StatelessWidget {
       builder: (_) => _CountDialog(product: product),
     );
     if (value != null) await provider.setStock(product.id, value);
+  }
+
+  /// Picks this product's −/+ step, or "Standaard" to follow Instellingen.
+  Future<void> _editStep(BuildContext context, double defaultStep) async {
+    final provider = context.read<ProductProvider>();
+    String label(double v) => formatStock(v).replaceAll('.', ',');
+    // A sentinel for "Standaard": showDialog's null already means dismissed.
+    const useDefault = -1.0;
+    final picked = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Stapgrootte'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Hoeveel de − en + knoppen van "${product.name}" afhalen of '
+              'bijtellen.',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppTheme.onSurfaceVariant(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: Text('Standaard (${label(defaultStep)})'),
+                  selected: product.stockStep == null,
+                  onSelected: (_) => Navigator.pop(ctx, useDefault),
+                ),
+                for (final v in BusinessInfo.stockSteps)
+                  ChoiceChip(
+                    label: Text(label(v)),
+                    selected: product.stockStep == v,
+                    onSelected: (_) => Navigator.pop(ctx, v),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Annuleren'),
+          ),
+        ],
+      ),
+    );
+    if (picked == null) return;
+    await provider.setStockStep(
+      product.id,
+      picked == useDefault ? null : picked,
+    );
   }
 
   Future<void> _confirmUntrack(BuildContext context) async {
@@ -668,11 +720,28 @@ class _ReservedList extends StatelessWidget {
   final List<Product> products;
   final bool Function(StockHold) isCancelled;
 
+  /// The screen's search, lower-cased ('' when not searching), and as typed.
+  final String query;
+  final String searchText;
+
   const _ReservedList({
     required this.holds,
     required this.products,
     required this.isCancelled,
+    this.query = '',
+    this.searchText = '',
   });
+
+  /// A hold matches on its invoice, client, kenteken or any of its products.
+  bool _matches(StockHold h, Map<String, String> names) {
+    final q = query;
+    return [
+      h.invoiceLabel,
+      h.clientNaam,
+      h.clientKenteken,
+      for (final id in h.quantities.keys) names[id] ?? h.names[id] ?? '',
+    ].any((t) => t.toLowerCase().contains(q));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -694,9 +763,23 @@ class _ReservedList extends StatelessWidget {
         return ca != cb ? ca - cb : b.updatedAt.compareTo(a.updatedAt);
       });
     final names = {for (final p in products) p.id: p.name};
+    if (query.isNotEmpty) {
+      sorted.retainWhere((h) => _matches(h, names));
+      if (sorted.isEmpty) {
+        return Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(
+            'Geen resultaten voor "$searchText".',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppTheme.onSurfaceVariant(context)),
+          ),
+        );
+      }
+    }
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      // Room at the bottom for the search button floating over the list.
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       itemCount: sorted.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, i) => _HoldCard(

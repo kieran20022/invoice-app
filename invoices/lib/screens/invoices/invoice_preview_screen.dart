@@ -38,6 +38,7 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
         title: Text(_invoice.numberLabel),
         actions: [
           PopupMenuButton<String>(
+            popUpAnimationStyle: AppTheme.menuAnimation,
             icon: const Icon(Icons.more_vert),
             onSelected: _handleMenu,
             itemBuilder: (_) => [
@@ -142,27 +143,33 @@ class _InvoicePreviewScreenState extends State<InvoicePreviewScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _editInvoice(),
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: const Text('Bewerken'),
+                  child: Tooltip(
+                    message: 'Bewerken',
+                    child: OutlinedButton(
+                      onPressed: () => _editInvoice(),
+                      child: const Icon(Icons.edit_outlined, size: 20),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _sending ? null : () => _shareInvoice(logoBytes),
-                    icon: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Icon(Icons.share_outlined, size: 18),
-                    label: Text(_sending ? 'Bezig...' : 'Versturen'),
+                  child: Tooltip(
+                    message: 'Versturen',
+                    child: ElevatedButton(
+                      onPressed: _sending
+                          ? null
+                          : () => _shareInvoice(logoBytes),
+                      child: _sending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(Icons.share_outlined, size: 20),
+                    ),
                   ),
                 ),
               ],

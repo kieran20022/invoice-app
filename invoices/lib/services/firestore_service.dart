@@ -313,6 +313,20 @@ class FirestoreService {
   }
 
   /// Sets a product's stock outright — a count taken off the shelf.
+  /// Sets the product's own −/+ step; null goes back to the default.
+  Future<void> setProductStockStep(
+    String userId,
+    String productId,
+    double? step,
+  ) async {
+    await _db
+        .collection('users')
+        .doc(userId)
+        .collection('products')
+        .doc(productId)
+        .update({'stockStep': step ?? FieldValue.delete()});
+  }
+
   Future<void> setProductStock(
     String userId,
     String productId,

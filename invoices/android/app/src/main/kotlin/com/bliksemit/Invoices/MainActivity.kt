@@ -24,6 +24,7 @@ import java.io.File
  *
  *  - whatsapp: hands a PDF straight to one WhatsApp contact. The plain share
  *    sheet cannot preselect a recipient, so this needs an explicit intent.
+ *    Also opens a contact's chat on its own (a tapped phone number).
  *  - share: the ordinary share sheet, but with the URI granted to the
  *    receiving apps explicitly (see [grantToTargets]).
  *  - files: writes a generated file into the device's Downloads, which an app
@@ -55,6 +56,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "isAvailable" -> result.success(installedWhatsapp() != null)
                     "shareFileToNumber" -> shareFileToNumber(call, result)
+                    "openChat" -> openChat(call, result)
                     else -> result.notImplemented()
                 }
             }
@@ -86,6 +88,36 @@ class MainActivity : FlutterActivity() {
                 false
             }
         }
+
+    /**
+     * Opens the chat with `phone` (digits only, international form). A wa.me
+     * link aimed at the installed WhatsApp opens the chat directly; without
+     * WhatsApp the same link goes to the browser, which offers to install it.
+     */
+    private fun openChat(call: MethodCall, result: MethodChannel.Result) {
+        val phone = call.argument<String>("phone")
+        if (phone.isNullOrEmpty()) {
+            result.error("BAD_ARGS", "phone is verplicht", null)
+            return
+        }
+        val link = Uri.parse("https://wa.me/$phone")
+        val pkg = installedWhatsapp()
+        try {
+            try {
+                startActivity(
+                    Intent(Intent.ACTION_VIEW, link).apply {
+                        if (pkg != null) setPackage(pkg)
+                    },
+                )
+            } catch (e: android.content.ActivityNotFoundException) {
+                if (pkg == null) throw e
+                startActivity(Intent(Intent.ACTION_VIEW, link))
+            }
+            result.success(true)
+        } catch (e: Exception) {
+            result.error("LAUNCH_FAILED", e.message, null)
+        }
+    }
 
     private fun shareFileToNumber(call: MethodCall, result: MethodChannel.Result) {
         val pkg = installedWhatsapp()
